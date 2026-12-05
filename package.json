@@ -1,0 +1,35 @@
+{
+  "name": "nitro-packages-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": {
+    "packages": [
+      "packages/*",
+      "apps/*",
+      "apps/example/Modules/*"
+    ],
+    "catalog": {
+      "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8"
+    }
+  },
+  "scripts": {
+    "build": "bun run --filter './packages/*' --if-present build",
+    "typecheck": "bun run --filter './packages/*' --filter './apps/*' --if-present typecheck && tsc --project scripts/tsconfig.json",
+    "specs": "bun run --filter './packages/*' --if-present specs",
+    "test": "bun test",
+    "test:android": "cd apps/example && bun run test:android",
+    "test:ios": "cd apps/example && bun run test:ios",
+    "release": "bun scripts/release.ts",
+    "format:swift": "bash scripts/swift-format.sh",
+    "format:clang": "bash scripts/clang-format.sh",
+    "prepare:example": "cd apps/example && bun run nitro-ui prepare"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.2",
+    "nitro-core": "catalog:",
+    "nitrogen": "catalog:",
+    "typescript": "7.0.2",
+    "zod": "4.6.7"
+  }
+}
