@@ -28,5 +28,10 @@
     "nitro-core": "catalog:",
     "nitro-ui-renderer": "0.3.0",
     "nitro-ui-core": "0.3.0"
+  },
+  "nitroUI": {
+    "android": {
+      "activityInitializer": "com.margelo.nitro.webbrowser.WebBrowserActivityInitializer"
+    }
   }
 }

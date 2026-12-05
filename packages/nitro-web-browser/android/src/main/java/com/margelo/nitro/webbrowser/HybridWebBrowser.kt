@@ -6,14 +6,22 @@ import android.os.Looper
 import android.provider.Browser
 import androidx.browser.customtabs.CustomTabsSession
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
 import com.margelo.nitro.core.Callback
+import com.margelo.nitro.core.callAndForget
+import com.margelo.nitroui.runtime.NitroActivity
+import java.lang.ref.WeakReference
+import java.util.concurrent.CopyOnWriteArraySet
 import com.margelo.nitro.core.Promise
 
 class HybridWebBrowser : HybridWebBrowserSpec() {
   companion object : HybridWebBrowserSpec.Companion {
-    private val appStateListeners = mutableSetOf<Callback<(NativeAppStateStatus) -> Unit>>()
-    private val redirectListeners = mutableSetOf<Callback<(NativeRedirectEvent) -> Unit>>()
+    private val appStateListeners = CopyOnWriteArraySet<Callback<(NativeAppStateStatus) -> Unit>>()
+    private val redirectListeners = CopyOnWriteArraySet<Callback<(NativeRedirectEvent) -> Unit>>()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var lifecycleActivity: WeakReference<NitroActivity>? = null
+    @Volatile
+    private var currentAppState: NativeAppStateStatus? = null
 
     override fun warmUpAsync(browserPackage: String?): Promise<NativeServiceActionResult> =
       mainPromise {
@@ -122,7 +130,7 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
         Unit
       }
 
-    override fun getCurrentAppState(): NativeAppStateStatus? = null
+    override fun getCurrentAppState(): NativeAppStateStatus? = currentAppState
 
     override fun addOnAppStateChangedListener(
       listener: Callback<(NativeAppStateStatus) -> Unit>
@@ -143,6 +151,55 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
         Unit
       })
     }
+
+
+    internal fun attachActivity(activity: NitroActivity) {
+      lifecycleActivity = WeakReference(activity)
+      currentAppState = appStateForLifecycleState(activity.lifecycle.currentState)
+    }
+
+    internal fun onActivityLifecycleEvent(activity: NitroActivity, event: Lifecycle.Event) {
+      if (lifecycleActivity?.get() !== activity) {
+        lifecycleActivity = WeakReference(activity)
+      }
+      val nextState = when (event) {
+        Lifecycle.Event.ON_RESUME -> NativeAppStateStatus.ACTIVE
+        Lifecycle.Event.ON_PAUSE -> NativeAppStateStatus.INACTIVE
+        Lifecycle.Event.ON_STOP -> NativeAppStateStatus.BACKGROUND
+        Lifecycle.Event.ON_DESTROY -> NativeAppStateStatus.BACKGROUND
+        else -> return
+      }
+      val changed = currentAppState != nextState
+      currentAppState = nextState
+      if (changed) {
+        emitAppState(nextState)
+      }
+      if (event == Lifecycle.Event.ON_DESTROY && lifecycleActivity?.get() === activity) {
+        lifecycleActivity = null
+      }
+    }
+
+    internal fun emitRedirectUrl(url: String) {
+      val event = NativeRedirectEvent(url)
+      for (listener in redirectListeners) {
+        listener.callAndForget(event)
+      }
+    }
+
+    private fun emitAppState(state: NativeAppStateStatus) {
+      for (listener in appStateListeners) {
+        listener.callAndForget(state)
+      }
+    }
+
+    private fun appStateForLifecycleState(state: Lifecycle.State): NativeAppStateStatus =
+      when (state) {
+        Lifecycle.State.RESUMED -> NativeAppStateStatus.ACTIVE
+        Lifecycle.State.STARTED -> NativeAppStateStatus.INACTIVE
+        Lifecycle.State.CREATED,
+        Lifecycle.State.INITIALIZED -> NativeAppStateStatus.BACKGROUND
+        Lifecycle.State.DESTROYED -> NativeAppStateStatus.UNKNOWN
+      }
 
     private fun givenOrPreferredPackageName(packageName: String?): String {
       val resolver = CustomTabsActivitiesHelper()
