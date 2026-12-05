@@ -227,22 +227,36 @@ async function openAuthSessionPolyfillAsync(
   try {
     if (Platform.OS === 'android') {
       browserPromise = openBrowserAndWaitAndroidAsync(startUrl, browserParams)
-      return await Promise.race([browserPromise, waitForRedirectAsync(returnUrl)])
+      const redirectPromise = waitForRedirectAsync(returnUrl)
+      const browserResult = await Promise.race([browserPromise, redirectPromise])
+      if (browserResult.type === 'success') {
+        return browserResult
+      }
+      const redirectResult = await Promise.race([
+        redirectPromise,
+        sleep(100).then((): null => null),
+      ])
+      return redirectResult ?? browserResult
     }
     return await Promise.race([
       openBrowserAsync(startUrl, browserParams),
       waitForRedirectAsync(returnUrl),
     ])
   } finally {
-    if (Platform.OS === 'android' && browserParams.additionalHeaderFields != null) {
-      await Promise.resolve(nativeWebBrowser.cancelPendingBrowserOpen())
-        .catch(() => {})
-        .then(() => notifyWebBrowserClosedAndroid())
+    if (Platform.OS === 'android') {
+      if (browserParams.additionalHeaderFields != null) {
+        await Promise.resolve(nativeWebBrowser.cancelPendingBrowserOpen()).catch(() => {})
+      }
+      notifyWebBrowserClosedAndroid()
       await browserPromise?.catch(() => {})
     }
     void nativeWebBrowser.dismissBrowser().catch(() => {})
     stopWaitingForRedirect()
   }
+}
+
+function sleep(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds))
 }
 
 function stopWaitingForRedirect() {

@@ -38,18 +38,24 @@ internal class CustomTabsConnectionHelper(
   fun destroy() = clearConnection()
 
   @Synchronized
-  fun warmUp(packageName: String) {
+  fun warmUp(packageName: String): Boolean {
+    if (!ensureConnection(packageName)) {
+      return false
+    }
     clientActions.executeOrQueueAction { client -> client.warmup(0) }
-    ensureConnection(packageName)
+    return true
   }
 
   @Synchronized
-  fun mayInitWithUrl(packageName: String, uri: Uri) {
+  fun mayInitWithUrl(packageName: String, uri: Uri): Boolean {
+    if (!ensureConnection(packageName)) {
+      return false
+    }
     sessionActions.executeOrQueueAction { session ->
       session?.mayLaunchUrl(uri, null, null)
     }
-    ensureConnection(packageName)
     ensureSession()
+    return true
   }
 
   @Synchronized

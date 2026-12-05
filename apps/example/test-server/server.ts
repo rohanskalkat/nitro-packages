@@ -3,6 +3,10 @@ const hits = {
   auth: 0,
 }
 
+const authRequests: string[] = []
+
+let lastBrowserHeaders: Record<string, string> = {}
+
 Bun.serve({
   port: 9876,
   fetch(request) {
@@ -13,19 +17,22 @@ Bun.serve({
     if (url.pathname === '/reset') {
       hits.browser = 0
       hits.auth = 0
+      authRequests.length = 0
       return Response.json(hits)
     }
     if (url.pathname === '/hits') {
-      return Response.json(hits)
+      return Response.json({ ...hits, authRequests, lastBrowserHeaders })
     }
     if (url.pathname === '/browser') {
       hits.browser += 1
-      return new Response('<html><body>browser harness target</body></html>', {
+      lastBrowserHeaders = Object.fromEntries(request.headers.entries())
+      return new Response('<html><head><title>browser harness target</title></head><body>browser harness target</body></html>', {
         headers: { 'content-type': 'text/html' },
       })
     }
     if (url.pathname === '/auth') {
       hits.auth += 1
+      authRequests.push(url.search)
       const redirect = url.searchParams.get('redirect')
       if (redirect === null) {
         return new Response('missing redirect parameter', { status: 400 })

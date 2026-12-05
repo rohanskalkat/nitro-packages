@@ -10,4 +10,8 @@ internal class NoMatchingActivityException : Exception("No matching browser acti
 
 internal class NoUrlProvidedException : Exception("No url provided")
 
+internal class CustomTabsServiceUnavailable(packageName: String) : Exception(
+  "The browser package \"$packageName\" does not provide a connectable Custom Tabs service"
+)
+
 internal class BrowserHeadersException(message: String) : Exception(message)

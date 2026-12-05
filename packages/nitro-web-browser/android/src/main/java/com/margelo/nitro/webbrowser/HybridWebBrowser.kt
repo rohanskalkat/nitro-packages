@@ -28,7 +28,9 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
     override fun warmUpAsync(browserPackage: String?): Promise<NativeServiceActionResult> =
       mainPromise {
         val resolvedPackageName = givenOrPreferredPackageName(browserPackage)
-        WebBrowserAndroidRuntime.connection().warmUp(resolvedPackageName)
+        if (!WebBrowserAndroidRuntime.connection().warmUp(resolvedPackageName)) {
+          throw CustomTabsServiceUnavailable(resolvedPackageName)
+        }
         NativeServiceActionResult(resolvedPackageName)
       }
 
@@ -42,7 +44,9 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
     override fun mayInitWithUrlAsync(url: String, browserPackage: String?): Promise<NativeServiceActionResult> =
       mainPromise {
         val resolvedPackageName = givenOrPreferredPackageName(browserPackage)
-        WebBrowserAndroidRuntime.connection().mayInitWithUrl(resolvedPackageName, url.toUri())
+        if (!WebBrowserAndroidRuntime.connection().mayInitWithUrl(resolvedPackageName, url.toUri())) {
+          throw CustomTabsServiceUnavailable(resolvedPackageName)
+        }
         NativeServiceActionResult(resolvedPackageName)
       }
 

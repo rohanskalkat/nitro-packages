@@ -9,9 +9,7 @@ class BrowserRedirectActivity : Activity() {
     super.onCreate(savedInstanceState)
     if (savedInstanceState == null) {
       intent.dataString?.let { HybridWebBrowser.emitRedirectUrl(it) }
-      if (isTaskRoot) {
-        returnToMainApp()
-      }
+      returnToMainApp()
     }
     finish()
   }

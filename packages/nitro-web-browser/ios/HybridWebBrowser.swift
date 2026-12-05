@@ -187,12 +187,17 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
         promise.reject(error: RuntimeError("Another web browser is already open"))
         return
       }
-      guard let authTarget = URL(string: authUrl) else {
+      guard let authTarget = URL(string: authUrl),
+        let authScheme = authTarget.scheme?.lowercased(),
+        authScheme == "http" || authScheme == "https"
+      else {
         promise.reject(error: RuntimeError("The provided URL is not valid."))
         return
       }
       let redirectTarget = redirectUrl.flatMap { URL(string: $0) }
-      if redirectUrl != nil && redirectTarget == nil {
+      if redirectUrl != nil,
+        redirectTarget == nil || redirectTarget?.scheme?.isEmpty != false
+      {
         promise.reject(error: RuntimeError("The provided URL is not valid."))
         return
       }

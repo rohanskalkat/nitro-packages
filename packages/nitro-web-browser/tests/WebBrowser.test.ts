@@ -99,6 +99,38 @@ describe('WebBrowser facade', () => {
     expect(webBrowserEventHarness.redirectListeners.size).toBe(0)
   })
 
+  it('allows an immediate consecutive Android auth session after redirect success', async () => {
+    const facade = await loadFacade(createNative({
+      openBrowserAsync: async () => ({ type: 'opened' }),
+    }))
+
+    const first = facade.openAuthSessionAsync(
+      'https://provider.example/auth',
+      'nitroexample://auth'
+    )
+    await Bun.sleep(0)
+    emitRedirect('nitroexample://auth?code=first')
+    await expect(first).resolves.toEqual({
+      type: 'success',
+      url: 'nitroexample://auth?code=first',
+    })
+    expect(webBrowserEventHarness.redirectListeners.size).toBe(0)
+    expect(webBrowserEventHarness.appStateListeners.size).toBe(0)
+
+    const second = facade.openAuthSessionAsync(
+      'https://provider.example/auth',
+      'nitroexample://auth'
+    )
+    await Bun.sleep(0)
+    emitRedirect('nitroexample://auth?code=second')
+    await expect(second).resolves.toEqual({
+      type: 'success',
+      url: 'nitroexample://auth?code=second',
+    })
+    expect(webBrowserEventHarness.redirectListeners.size).toBe(0)
+    expect(webBrowserEventHarness.appStateListeners.size).toBe(0)
+  })
+
   it('rejects Android auth before opening when the redirect activity is unregistered', async () => {
     let didOpenBrowser = false
     const facade = await loadFacade(createNative({
@@ -194,6 +226,28 @@ describe('WebBrowser facade', () => {
     emitAppState('background')
     emitAppState('active')
     await Bun.sleep(0)
+  })
+
+  it('prefers a matching redirect immediately following browser dismissal', async () => {
+    const facade = await loadFacade(createNative({
+      openBrowserAsync: async () => ({ type: 'opened' }),
+    }))
+
+    const authPromise = facade.openAuthSessionAsync(
+      'https://provider.example/auth',
+      'nitroexample://auth'
+    )
+    await Bun.sleep(0)
+    emitAppState('background')
+    emitAppState('active')
+    emitRedirect('nitroexample://auth?code=redirect-won')
+
+    await expect(authPromise).resolves.toEqual({
+      type: 'success',
+      url: 'nitroexample://auth?code=redirect-won',
+    })
+    expect(webBrowserEventHarness.redirectListeners.size).toBe(0)
+    expect(webBrowserEventHarness.appStateListeners.size).toBe(0)
   })
 
   it('ignores non-matching redirects while waiting', async () => {
