@@ -18,7 +18,7 @@ class BrowserRedirectActivity : Activity() {
 
   private fun returnToMainApp() {
     val launchIntent = packageManager.getLaunchIntentForPackage(packageName) ?: return
-    launchIntent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    launchIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     startActivity(launchIntent)
   }
 }

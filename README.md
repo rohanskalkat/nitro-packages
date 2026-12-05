@@ -25,13 +25,13 @@ The root `package.json` follows NitroUI's workspace pattern:
 
 | Package | Status |
 | --- | --- |
-| `nitro-web-browser` | Private placeholder for a system browser and OAuth web-authentication package. |
+| `nitro-web-browser` | System browser and OAuth web-authentication package ported from `expo-web-browser`. |
 
 ## Example app and tests
 
 `apps/example` was scaffolded with `create-nitro-ui@0.3.0`. It owns its permanent `ios/` and `android/` projects, like a normal NitroUI app. It already consumes `nitro-web-browser` through `workspace:*`, so new package code is exercised without publishing first.
 
-Device tests use [`nitro-ui-harness`](https://www.npmjs.com/package/nitro-ui-harness), the same test harness style as the NitroUI repository. Test files are named `*.harness.ts` or `*.harness.tsx` and run inside the example app's Hermes runtime. The initial test is [placeholder.harness.ts](apps/example/__tests__/placeholder.harness.ts). Without an explicit `--device`, the harness uses the booted iOS simulator or the only connected Android device.
+Device tests use [`nitro-ui-harness`](https://www.npmjs.com/package/nitro-ui-harness), the same test harness style as the NitroUI repository. Test files are named `*.harness.ts` or `*.harness.tsx` and run inside the example app's Hermes runtime. The browser package tests are in [web-browser.harness.ts](apps/example/__tests__/web-browser.harness.ts), with platform-specific coverage beside it. Without an explicit `--device`, the harness uses the booted iOS simulator or the only connected Android device.
 
 Useful commands:
 
@@ -109,4 +109,4 @@ bun run release --package nitro-web-browser --publish
 
 Publishing requires npm authentication in the environment. Unlike the NitroUI framework release script, this repository does not hard-code a maintainer, require a Mac, or build Hermes compiler packages. If a package later needs binary artifacts or trusted publishing, add a package-specific workflow instead of putting those requirements in the generic script.
 
-Use an npm organization or unscoped package names consistently. Do not publish `nitro-web-browser` until its placeholder implementation is replaced.
+Use an npm organization or unscoped package names consistently. Do not publish packages unless the user explicitly asks.

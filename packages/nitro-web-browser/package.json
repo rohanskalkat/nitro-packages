@@ -1,7 +1,6 @@
 {
   "name": "nitro-web-browser",
   "version": "0.0.0",
-  "private": true,
   "description": "System browser and web authentication sessions for NitroUI.",
   "license": "MIT",
   "type": "module",

@@ -2,7 +2,142 @@
 
 System browser and web authentication sessions for NitroUI, ported from the native-relevant parts of `expo-web-browser`.
 
-The package is intentionally `private` until the native browser implementation lands and passes the validation matrix. Do not publish it yet.
+The package opens an in-app browser for ordinary web content and a system authentication session for OAuth-style sign-in flows. It targets iOS 16+ and Android API 26+.
+
+## Installation
+
+The package is not currently published. In this workspace, consume it as a workspace dependency:
+
+```json
+{
+  "dependencies": {
+    "nitro-web-browser": "workspace:*"
+  }
+}
+```
+
+After adding it to a NitroUI app, run the normal NitroUI preparation and native build commands for that app.
+
+## Usage
+
+Open a browser:
+
+```ts
+import { openBrowserAsync } from 'nitro-web-browser'
+
+await openBrowserAsync('https://nitro-ui.com', {
+  toolbarColor: '#ffffff',
+  controlsColor: '#007aff',
+})
+```
+
+Open an authentication session:
+
+```ts
+import { openAuthSessionAsync } from 'nitro-web-browser'
+
+const result = await openAuthSessionAsync(
+  'https://provider.example/oauth/authorize?client_id=example',
+  'myapp://auth'
+)
+
+if (result.type === 'success') {
+  console.log(result.url)
+}
+```
+
+`maybeCompleteAuthSession()` is a web-oriented compatibility API. On native platforms it returns a failure result when there is no browser flow to complete. `dismissBrowser()` and `dismissAuthSession()` request programmatic dismissal where the platform supports it. Android Custom Tabs generally cannot be dismissed programmatically, so those operations can reject on Android.
+
+Android applications can use the Custom Tabs service lifecycle helpers when they need lower-level control:
+
+```ts
+import {
+  coolDownAsync,
+  getCustomTabsSupportingBrowsersAsync,
+  mayInitWithUrlAsync,
+  warmUpAsync,
+} from 'nitro-web-browser'
+```
+
+## Android application setup
+
+The consuming application must expose Custom Tabs service discovery and register the package-owned browser activities in its `AndroidManifest.xml`.
+
+Add the Custom Tabs service query inside the top-level `<manifest>` element:
+
+```xml
+<queries>
+  <intent>
+    <action android:name="android.support.customtabs.action.CustomTabsService" />
+  </intent>
+</queries>
+```
+
+Register the internal proxy activity inside `<application>`:
+
+```xml
+<activity
+  android:name="com.margelo.nitro.webbrowser.BrowserProxyActivity"
+  android:taskAffinity=".webContainer"
+  android:launchMode="singleTop"
+  android:theme="@android:style/Theme.Translucent.NoTitleBar"
+  android:exported="false" />
+```
+
+For every redirect scheme used by `openAuthSessionAsync`, register `BrowserRedirectActivity` with an exported, browsable `VIEW` intent filter. Replace `myapp` with the application's redirect scheme:
+
+```xml
+<activity
+  android:name="com.margelo.nitro.webbrowser.BrowserRedirectActivity"
+  android:theme="@android:style/Theme.Translucent.NoTitleBar"
+  android:exported="true"
+  android:excludeFromRecents="true">
+  <intent-filter>
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="myapp" />
+  </intent-filter>
+</activity>
+```
+
+If a redirect URL has no matching registration, Android auth session creation rejects before opening the browser. The error names `BrowserRedirectActivity` and the required intent-filter shape.
+
+See `apps/example/android/app/src/main/AndroidManifest.xml` for a complete working registration using the `nitroexample` scheme.
+
+## iOS setup
+
+Ordinary browser sessions and custom-scheme authentication sessions need no additional application setup. Universal-link authentication callbacks require the application's normal Associated Domains and universal-link configuration. Ephemeral authentication sessions are controlled with `preferEphemeralSession`; authentication headers require iOS 17.4 or later.
+
+## Architecture
+
+The public TypeScript API preserves the shape of `expo-web-browser` while the implementation uses a Nitro `HybridObject` boundary.
+
+Android authentication depends on two small compatibility seams corresponding to the limited parts of React Native `Linking` and `AppState` used by upstream:
+
+- redirect events are emitted by the package-owned `BrowserRedirectActivity`
+- application lifecycle events are observed through NitroUI activity integration
+
+These seams are intentionally narrow and replaceable. A future first-class NitroUI linking or lifecycle API can replace them without changing the public browser API or rewriting the ported authentication orchestration.
+
+NitroUI colors cross the native boundary in packed `0xRRGGBBAA` form. Platform differences that cannot be represented by a static Nitro method are exposed as rejections or no-op-compatible facade behavior rather than platform-specific exports.
+
+## Authentication headers
+
+Custom authentication headers are supported on both platforms subject to platform rules:
+
+- iOS requires iOS 17.4 or later.
+- Android verifies HTTPS origins through Custom Tabs Digital Asset Links before opening a browser with headers.
+- Android verification can be cancelled by a newer authentication attempt and times out if the browser service does not respond.
+
+A real public Digital Asset Links deployment is not required for the local test suite. Low-level orchestration is covered in host tests, while end-to-end redirect coverage uses a controlled local server.
+
+## Limitations
+
+- Android Custom Tabs cannot generally be closed programmatically. Auth-session cleanup handles that platform limitation internally; direct dismissal can reject.
+- If the application process is destroyed while an authentication session is open, the original JavaScript promise is not resurrected after process death. Native state is scoped to the process and does not leak into a later process.
+- The package excludes Expo's web implementation, React Native runtime glue, Expo config plugins, and Expo-specific build scaffolding.
+- Upstream behavior is preserved where it is observable, but errors are Nitro rejections rather than Expo module exceptions, so exact native error formatting can differ.
 
 ## Porting baseline
 
@@ -11,11 +146,22 @@ The package is intentionally `private` until the native browser implementation l
 - Upstream revision: `328760b60ba9c0bb82eb75b6e492a7702b5b0338`
 - Target platforms: iOS 16+ and Android API 26+
 
-The port adapts upstream TypeScript, Swift, Kotlin, and test cases where they are meaningful in NitroUI. It intentionally excludes React Native and Expo Modules runtime glue, Expo config plugins, Expo-specific build scaffolding, and the upstream web implementation.
+## Testing
 
-## Architecture
+Host orchestration tests run with:
 
-The public API follows Expo's browser and authentication session shape. Android authentication logic depends on two small compatibility seams shaped like the limited parts of React Native `Linking` and `AppState` used by upstream. Their initial implementation uses NitroUI activity lifecycle integration and a package-owned redirect activity. The seams are isolated so future first-class NitroUI linking and lifecycle APIs can replace them without rewriting the ported browser logic.
+```sh
+bun test
+```
+
+End-to-end device tests live in `apps/example/__tests__` and use the real native implementation. The example starts a controlled local redirect server on port 9876 during harness runs, avoiding third-party network dependencies. Run them with:
+
+```sh
+bun run test:ios
+bun run test:android
+```
+
+Some platform cancellation paths require user interaction with the system browser and therefore cannot be fully automated inside an in-process harness. Android covers controlled redirect completion end-to-end; that auth flow is also the device-level ordinary browser launch coverage. Standalone ordinary-browser opening, repeated redirect completion, and user-driven cancellation remain host-test or manual-device coverage because Android Custom Tabs cannot be closed programmatically and Chrome can retain or throttle consecutive automatic navigations. iOS covers programmatic auth dismissal end-to-end; visual redirect completion for `ASWebAuthenticationSession` remains a manual device check because the system authentication browser does not reliably load the loopback test server in the in-process harness. On a fresh Android emulator, complete Chrome's first-run interstitial before running browser harness tests.
 
 ## Attribution
 
