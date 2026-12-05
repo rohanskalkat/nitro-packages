@@ -11,7 +11,7 @@ import {
 } from 'nitro-web-browser'
 import { Platform } from 'nitro-ui-core'
 import { createBottomTabNavigator, NavigationContainer } from 'nitro-ui-navigation'
-import { Image, ScrollView, TapGestureRecognizer, Text, TextInput, useColorScheme, View } from 'nitro-ui-renderer'
+import { Image, ScrollView, ScrollViewContent, TapGestureRecognizer, Text, TextInput, useColorScheme, useSafeAreaInsets, View } from 'nitro-ui-renderer'
 import exploreIcon from './assets/icons/explore.svg'
 import homeIcon from './assets/icons/home.svg'
 import logo from './assets/logo.svg'
@@ -76,6 +76,7 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
 
 function ExploreScreen() {
   const colorScheme = useColorScheme()
+  const insets = useSafeAreaInsets()
   const [browserUrl, setBrowserUrl] = useState('https://nitro-ui.com')
   const [authUrl, setAuthUrl] = useState('https://example.com')
   const [redirectUrl, setRedirectUrl] = useState('nitroexample://auth')
@@ -95,30 +96,32 @@ function ExploreScreen() {
 
   return (
     <ScrollView layout={{ flex: 1 }} contentInsetAdjustmentBehavior="never">
-      <View layout={{ padding: 20, gap: 16 }}>
-        <Text fontSize={24} fontWeight="bold" color={colorScheme === 'dark' ? 'white' : 'black'}>Web Browser</Text>
-        <Field label="Browser URL" value={browserUrl} onChange={setBrowserUrl} />
-        <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <ActionButton label="Open browser" onPress={run('openBrowser', () => openBrowserAsync(browserUrl))} />
-          <ActionButton label="Dismiss browser" onPress={run('dismissBrowser', () => dismissBrowser())} />
-          <ActionButton label="Warm up" onPress={run('warmUp', () => warmUpAsync())} />
-          <ActionButton label="Cool down" onPress={run('coolDown', () => coolDownAsync())} />
-          <ActionButton label="List browsers" onPress={run('browsers', () => getCustomTabsSupportingBrowsersAsync())} />
+      <ScrollViewContent>
+        <View layout={{ paddingTop: insets.top + 20, paddingHorizontal: 20, paddingBottom: 20, gap: 16 }}>
+          <Text fontSize={24} fontWeight="bold" color={colorScheme === 'dark' ? 'white' : 'black'}>Web Browser</Text>
+          <Field label="Browser URL" value={browserUrl} onChange={setBrowserUrl} />
+          <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <ActionButton label="Open browser" onPress={run('openBrowser', () => openBrowserAsync(browserUrl))} />
+            <ActionButton label="Dismiss browser" onPress={run('dismissBrowser', () => dismissBrowser())} />
+            <ActionButton label="Warm up" onPress={run('warmUp', () => warmUpAsync())} />
+            <ActionButton label="Cool down" onPress={run('coolDown', () => coolDownAsync())} />
+            <ActionButton label="List browsers" onPress={run('browsers', () => getCustomTabsSupportingBrowsersAsync())} />
+          </View>
+          <Field label="Auth URL" value={authUrl} onChange={setAuthUrl} />
+          <Field label="Redirect URL" value={redirectUrl} onChange={setRedirectUrl} />
+          <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <ActionButton label="Open auth session" onPress={run('openAuthSession', () => openAuthSessionAsync(authUrl, redirectUrl))} />
+            <ActionButton label="Dismiss auth" onPress={run('dismissAuthSession', async () => dismissAuthSession())} />
+            <ActionButton label="Complete auth" onPress={run('maybeCompleteAuthSession', async () => maybeCompleteAuthSession())} />
+          </View>
+          <View
+            style={{ background: colorScheme === 'dark' ? 0x1c1c1eff : 0xf2f2f7ff, cornerRadius: 10 }}
+            layout={{ padding: 12 }}
+          >
+            <Text color={colorScheme === 'dark' ? 'white' : 'black'} fontSize={13}>{status}</Text>
+          </View>
         </View>
-        <Field label="Auth URL" value={authUrl} onChange={setAuthUrl} />
-        <Field label="Redirect URL" value={redirectUrl} onChange={setRedirectUrl} />
-        <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <ActionButton label="Open auth session" onPress={run('openAuthSession', () => openAuthSessionAsync(authUrl, redirectUrl))} />
-          <ActionButton label="Dismiss auth" onPress={run('dismissAuthSession', async () => dismissAuthSession())} />
-          <ActionButton label="Complete auth" onPress={run('maybeCompleteAuthSession', async () => maybeCompleteAuthSession())} />
-        </View>
-        <View
-          style={{ background: colorScheme === 'dark' ? 0x1c1c1eff : 0xf2f2f7ff, cornerRadius: 10 }}
-          layout={{ padding: 12 }}
-        >
-          <Text color={colorScheme === 'dark' ? 'white' : 'black'} fontSize={13}>{status}</Text>
-        </View>
-      </View>
+      </ScrollViewContent>
     </ScrollView>
   )
 }
