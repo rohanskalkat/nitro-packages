@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { nitroWebBrowserPlaceholder } from 'nitro-web-browser'
+import { WebBrowserResultType } from 'nitro-web-browser'
 import { Linking, Platform } from 'nitro-ui-core'
 import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import { createBottomTabNavigator, NavigationContainer } from 'nitro-ui-navigation'
@@ -19,7 +19,7 @@ function HomeScreen() {
       <Image image={logo} layout={{ width: 176, height: 80, marginBottom: 16 }} />
       <Text fontSize={28} color={colorScheme === 'dark' ? 'white' : 'black'}>NitroUI</Text>
       <Text color={0x666666ff} layout={{ marginTop: 8 }}>Edit src/App.tsx to get started.</Text>
-      <Text color={0x666666ff} layout={{ marginTop: 8 }}>{nitroWebBrowserPlaceholder}</Text>
+      <Text color={0x666666ff} layout={{ marginTop: 8 }}>WebBrowser result type: {WebBrowserResultType.CANCEL}</Text>
     </View>
   )
 }

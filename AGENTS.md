@@ -22,3 +22,15 @@ This is a Bun workspace for NitroUI ecosystem packages. `packages/` contains pub
 - Private placeholder packages must not be published. Remove `private` only when the implementation is ready.
 - Do not commit secrets, signing material, or npm tokens.
 - Do not publish packages unless the user explicitly asks.
+- Do not create task-specific ADRs, design documents, or other one-off Markdown files unless the user explicitly asks. Capture essential decisions in the relevant package README or code comments instead.
+
+## Chunked implementation workflow
+
+After each implementation chunk is completed:
+
+1. Run read-only review subagents for correctness, code quality, simplification, and adherence to repository conventions. Reviewers must not edit files; the primary agent applies fixes.
+2. Fix every substantive issue they find, or explicitly explain why a finding is not applicable.
+3. Run the relevant verification commands, including tests, typecheck, and lint when a lint command exists for the changed area.
+4. Fix any verification failures.
+5. Review the final diff and generate a concise commit message.
+6. Commit the chunk without any co-author trailer or mention of a co-author. Do not push unless the user explicitly asks.
