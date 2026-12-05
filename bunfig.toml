@@ -1,0 +1,2 @@
+[test]
+preload = ["./packages/nitro-web-browser/tests/bun-test-preload.ts"]

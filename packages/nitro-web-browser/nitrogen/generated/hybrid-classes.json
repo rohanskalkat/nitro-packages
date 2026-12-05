@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "WebBrowser": {
+      "android": {
+        "implementation": {
+          "className": "HybridWebBrowser"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridWebBrowser"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

@@ -1,4 +1,15 @@
 export {
+  openAuthSessionAsync,
+  openBrowserAsync,
+  coolDownAsync,
+  dismissAuthSession,
+  dismissBrowser,
+  getCustomTabsSupportingBrowsersAsync,
+  mayInitWithUrlAsync,
+  maybeCompleteAuthSession,
+  warmUpAsync,
+} from './WebBrowser'
+export {
   type AuthSessionOpenOptions,
   type WebBrowserAuthSessionResult,
   type WebBrowserCompleteAuthSessionOptions,

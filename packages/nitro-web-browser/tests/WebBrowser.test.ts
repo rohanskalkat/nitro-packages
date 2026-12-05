@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'bun:test'
+import { webBrowserEventHarness } from './nitro-test-runtime'
+import type { WebBrowserNativeBoundary } from '../src/WebBrowser'
+import type { NativeWebBrowserOpenOptions } from '../src/native'
+import { WebBrowserResultType } from '../src/WebBrowser.types'
+
+type AppStateListener = (state: 'active' | 'background' | 'inactive' | 'unknown' | 'extension') => void
+
+function createNative(overrides: Partial<WebBrowserNativeBoundary> = {}): WebBrowserNativeBoundary {
+  return {
+    warmUpAsync: async () => ({ servicePackage: undefined }),
+    coolDownAsync: async () => ({ servicePackage: undefined }),
+    mayInitWithUrlAsync: async () => ({ servicePackage: undefined }),
+    getCustomTabsSupportingBrowsersAsync: async () => ({
+      defaultBrowserPackage: undefined,
+      preferredBrowserPackage: undefined,
+      browserPackages: [],
+      servicePackages: [],
+    }),
+    openBrowserAsync: async () => ({ type: 'opened' }),
+    dismissBrowser: async () => ({ type: 'dismiss' }),
+    openAuthSessionAsync: async () => ({ type: 'cancel', url: undefined, error: undefined }),
+    dismissAuthSession: () => {},
+    cancelPendingBrowserOpen: async () => {},
+    ...overrides,
+  }
+}
+
+async function loadFacade(native: WebBrowserNativeBoundary) {
+  const facade = await import('../src/WebBrowser')
+  facade.setWebBrowserNativeForTests(native)
+  webBrowserEventHarness.redirectListeners.clear()
+  webBrowserEventHarness.appStateListeners.clear()
+  webBrowserEventHarness.currentAppState = 'active'
+  return facade
+}
+
+function emitAppState(state: Parameters<AppStateListener>[0]) {
+  for (const listener of [...webBrowserEventHarness.appStateListeners]) listener(state)
+}
+
+function emitRedirect(url: string) {
+  for (const listener of [...webBrowserEventHarness.redirectListeners]) listener({ url })
+}
+
+describe('WebBrowser facade', () => {
+  it('processes color options and maps native browser results', async () => {
+    let receivedOptions: NativeWebBrowserOpenOptions | undefined
+    const facade = await loadFacade(createNative({
+      openBrowserAsync: async (_url, options) => {
+        receivedOptions = options
+        return { type: 'locked' }
+      },
+    }))
+
+    const result = await facade.openBrowserAsync('https://example.com', {
+      toolbarColor: 'red',
+      controlsColor: 'blue',
+    })
+
+    expect(result).toEqual({ type: WebBrowserResultType.LOCKED })
+    expect(receivedOptions?.toolbarColor).toBe(0xff0000ff)
+    expect(receivedOptions?.controlsColor).toBe(0x0000ffff)
+  })
+
+  it('returns the web compatibility failure for maybeCompleteAuthSession', async () => {
+    const facade = await loadFacade(createNative())
+    expect(facade.maybeCompleteAuthSession()).toEqual({
+      type: 'failed',
+      message: 'Not supported on this platform',
+    })
+  })
+
+  it('throws when dismissing an auth session is unavailable on Android', async () => {
+    const facade = await loadFacade(createNative())
+    expect(() => facade.dismissAuthSession()).toThrow('not available')
+  })
+
+  it('resolves Android auth sessions when a matching redirect arrives', async () => {
+    const facade = await loadFacade(createNative({
+      openBrowserAsync: async () => ({ type: 'opened' }),
+    }))
+
+    const authPromise = facade.openAuthSessionAsync(
+      'https://provider.example/auth',
+      'nitroexample://auth'
+    )
+    await Bun.sleep(0)
+    expect(webBrowserEventHarness.redirectListeners.size).toBe(1)
+
+    emitAppState('background')
+    emitAppState('active')
+    emitRedirect('nitroexample://auth?code=test-code')
+    await expect(authPromise).resolves.toEqual({
+      type: 'success',
+      url: 'nitroexample://auth?code=test-code',
+    })
+    expect(webBrowserEventHarness.redirectListeners.size).toBe(0)
+  })
+
+  it('ignores non-matching redirects while waiting', async () => {
+    const facade = await loadFacade(createNative({
+      openBrowserAsync: async () => ({ type: 'opened' }),
+    }))
+
+    const authPromise = facade.openAuthSessionAsync(
+      'https://provider.example/auth',
+      'nitroexample://auth'
+    )
+    await Bun.sleep(0)
+    emitRedirect('other://auth?code=wrong')
+    emitAppState('background')
+    emitAppState('active')
+
+    const result = await authPromise
+    expect(result).toEqual({ type: WebBrowserResultType.DISMISS })
+  })
+})

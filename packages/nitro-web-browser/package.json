@@ -20,5 +20,13 @@
   "publishConfig": {
     "tag": "latest",
     "access": "public"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "dependencies": {
+    "nitro-core": "catalog:",
+    "nitro-ui-renderer": "0.3.0",
+    "nitro-ui-core": "0.3.0"
   }
 }
