@@ -85,8 +85,12 @@
     }
 
     func dismiss() {
-      authSession?.cancel()
+      let session = authSession
+      session?.cancel()
       finish(with: NativeWebBrowserAuthSessionResult(type: .dismiss, url: nil, error: nil))
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        _ = session
+      }
     }
 
     static func result(callbackUrl: URL?, error: Error?) -> NativeWebBrowserAuthSessionResult {
