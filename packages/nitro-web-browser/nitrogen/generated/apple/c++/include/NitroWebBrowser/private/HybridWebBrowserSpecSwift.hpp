@@ -69,6 +69,7 @@ namespace margelo::nitro::webbrowser {
     static Promise<void> cancelPendingBrowserOpen();
     static swift::Optional<::NitroWebBrowser::NativeAppStateStatus> getCurrentAppState();
     static ::NitroWebBrowser::ListenerSubscription addOnAppStateChangedListener(const Callback<void(::NitroWebBrowser::NativeAppStateStatus)>& listener);
+    static bool isRedirectUrlRegistered(const swift::String& url);
     static ::NitroWebBrowser::ListenerSubscription addOnRedirectUrlListener(const Callback<void(const ::NitroWebBrowser::NativeRedirectEvent&)>& listener);
 
   protected:

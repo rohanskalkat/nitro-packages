@@ -120,6 +120,10 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
       })
   }
 
+  static func isRedirectUrlRegistered(url: String) throws -> Bool {
+    return true
+  }
+
   static func addOnRedirectUrlListener(listener: any Callback<(NativeRedirectEvent), Void>) throws
     -> ListenerSubscription
   {

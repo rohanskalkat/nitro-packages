@@ -1,5 +1,6 @@
 package com.margelo.nitro.webbrowser
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -13,6 +14,7 @@ import com.margelo.nitroui.runtime.NitroActivity
 import java.lang.ref.WeakReference
 import java.util.concurrent.CopyOnWriteArraySet
 import com.margelo.nitro.core.Promise
+import com.margelo.nitro.renderer.AndroidHost
 
 class HybridWebBrowser : HybridWebBrowserSpec() {
   companion object : HybridWebBrowserSpec.Companion {
@@ -140,6 +142,22 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
         appStateListeners.remove(listener)
         Unit
       })
+    }
+
+    override fun isRedirectUrlRegistered(url: String): Boolean {
+      return try {
+        val context = AndroidHost.context
+        val intent = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+          addCategory(Intent.CATEGORY_BROWSABLE)
+          setPackage(context.packageName)
+        }
+        context.packageManager.queryIntentActivities(intent, 0).any { resolveInfo ->
+          resolveInfo.activityInfo.name == BrowserRedirectActivity::class.java.name &&
+            resolveInfo.activityInfo.exported
+        }
+      } catch (_: Throwable) {
+        false
+      }
     }
 
     override fun addOnRedirectUrlListener(

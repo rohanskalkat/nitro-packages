@@ -85,6 +85,8 @@ abstract class HybridWebBrowserSpec: HybridObject() {
 
     fun addOnAppStateChangedListener(listener: Callback<(state: NativeAppStateStatus) -> Unit>): ListenerSubscription
 
+    fun isRedirectUrlRegistered(url: String): Boolean
+
     fun addOnRedirectUrlListener(listener: Callback<(event: NativeRedirectEvent) -> Unit>): ListenerSubscription
   }
 
@@ -170,6 +172,13 @@ abstract class HybridWebBrowserSpec: HybridObject() {
     @Keep
     private fun addOnAppStateChangedListener_cxx(listener: Callback<(state: NativeAppStateStatus) -> Unit>): ListenerSubscription {
       return HybridWebBrowser.addOnAppStateChangedListener(listener)
+    }
+
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun isRedirectUrlRegistered_cxx(url: String): Boolean {
+      return HybridWebBrowser.isRedirectUrlRegistered(url)
     }
 
     @JvmStatic

@@ -19,6 +19,7 @@ function createNative(overrides: Partial<WebBrowserNativeBoundary> = {}): WebBro
     openAuthSessionAsync: async () => ({ type: 'cancel', url: undefined, error: undefined }),
     dismissAuthSession: () => {},
     cancelPendingBrowserOpen: async () => {},
+    isRedirectUrlRegistered: () => true,
     ...overrides,
   }
 }

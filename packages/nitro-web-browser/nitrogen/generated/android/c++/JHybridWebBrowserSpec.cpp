@@ -16,6 +16,8 @@
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroWebBrowser/private/JListenerSubscription.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroWebBrowser/private/JNativeWebBrowserOpenOptions.hpp>
@@ -93,6 +95,12 @@ namespace margelo::nitro::webbrowser {
     return __result;
   }
 
+  jboolean JHybridWebBrowserSpec::isRedirectUrlRegistered(const jni::local_ref<jni::JString>& url) {
+    static const auto __method = JHybridWebBrowserSpec::JavaPart::javaClassStatic()->getStaticMethod<jboolean(jni::alias_ref<jni::JString> /* url */)>("isRedirectUrlRegistered_cxx");
+    auto __result = __method(JHybridWebBrowserSpec::JavaPart::javaClassStatic(), url);
+    return __result;
+  }
+
   jni::local_ref<JListenerSubscription> JHybridWebBrowserSpec::addOnRedirectUrlListener(const jni::local_ref<JCallback<margelo::nitro::webbrowser::JCallback_void_NativeRedirectEvent::JavaPart>>& listener) {
     static const auto __method = JHybridWebBrowserSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::webbrowser::JCallback_void_NativeRedirectEvent::JavaPart>> /* listener */)>("addOnRedirectUrlListener_cxx");
     auto __result = __method(JHybridWebBrowserSpec::JavaPart::javaClassStatic(), listener);
@@ -112,6 +120,7 @@ namespace margelo::nitro::webbrowser {
       clazz.registerStaticHybridMethod("cancelPendingBrowserOpen", &JHybridWebBrowserSpec::cancelPendingBrowserOpen);
       clazz.registerStaticHybridMethod("getCurrentAppState", &JHybridWebBrowserSpec::getCurrentAppState);
       clazz.registerStaticHybridMethod("addOnAppStateChangedListener", &JHybridWebBrowserSpec::addOnAppStateChangedListener);
+      clazz.registerStaticHybridMethod("isRedirectUrlRegistered", &JHybridWebBrowserSpec::isRedirectUrlRegistered);
       clazz.registerStaticHybridMethod("addOnRedirectUrlListener", &JHybridWebBrowserSpec::addOnRedirectUrlListener);
     });
     return hybridClass;

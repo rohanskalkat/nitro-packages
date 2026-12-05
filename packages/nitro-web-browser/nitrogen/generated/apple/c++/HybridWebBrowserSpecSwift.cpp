@@ -131,6 +131,14 @@ namespace margelo::nitro::webbrowser {
     return std::move(__result.value());
   }
 
+  bool HybridWebBrowserSpecSwift::isRedirectUrlRegistered(const swift::String& url) {
+    auto __result = ::NitroWebBrowser::HybridWebBrowserSpec_cxx::isRedirectUrlRegistered(url);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   ::NitroWebBrowser::ListenerSubscription HybridWebBrowserSpecSwift::addOnRedirectUrlListener(const Callback<void(const ::NitroWebBrowser::NativeRedirectEvent&)>& listener) {
     auto __result = ([&](const void* listener) {
       return receiveSwiftResult<::NitroWebBrowser::ListenerSubscription>([&](const void* __onResult) {
@@ -156,6 +164,7 @@ namespace margelo::nitro::webbrowser {
       clazz.registerStaticHybridMethod("cancelPendingBrowserOpen", &HybridWebBrowserSpecSwift::cancelPendingBrowserOpen);
       clazz.registerStaticHybridMethod("getCurrentAppState", &HybridWebBrowserSpecSwift::getCurrentAppState);
       clazz.registerStaticHybridMethod("addOnAppStateChangedListener", &HybridWebBrowserSpecSwift::addOnAppStateChangedListener);
+      clazz.registerStaticHybridMethod("isRedirectUrlRegistered", &HybridWebBrowserSpecSwift::isRedirectUrlRegistered);
       clazz.registerStaticHybridMethod("addOnRedirectUrlListener", &HybridWebBrowserSpecSwift::addOnRedirectUrlListener);
     });
     return hybridClass;

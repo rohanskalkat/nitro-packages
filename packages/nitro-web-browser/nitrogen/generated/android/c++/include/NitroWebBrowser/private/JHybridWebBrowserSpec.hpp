@@ -22,6 +22,8 @@
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroWebBrowser/private/JListenerSubscription.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroWebBrowser/private/JNativeWebBrowserOpenOptions.hpp>
@@ -94,6 +96,7 @@ namespace margelo::nitro::webbrowser {
     static jni::local_ref<JTypedPromise<void>> cancelPendingBrowserOpen();
     static jni::local_ref<JOptional<JNativeAppStateStatus>> getCurrentAppState();
     static jni::local_ref<JListenerSubscription> addOnAppStateChangedListener(const jni::local_ref<JCallback<margelo::nitro::webbrowser::JCallback_void_NativeAppStateStatus::JavaPart>>& listener);
+    static jboolean isRedirectUrlRegistered(const jni::local_ref<jni::JString>& url);
     static jni::local_ref<JListenerSubscription> addOnRedirectUrlListener(const jni::local_ref<JCallback<margelo::nitro::webbrowser::JCallback_void_NativeRedirectEvent::JavaPart>>& listener);
 
   protected:

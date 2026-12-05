@@ -22,6 +22,7 @@ function createNative(overrides: Partial<WebBrowserNativeBoundary> = {}): WebBro
     openAuthSessionAsync: async () => ({ type: 'cancel', url: undefined, error: undefined }),
     dismissAuthSession: () => {},
     cancelPendingBrowserOpen: async () => {},
+    isRedirectUrlRegistered: () => true,
     ...overrides,
   }
 }
@@ -96,6 +97,103 @@ describe('WebBrowser facade', () => {
       url: 'nitroexample://auth?code=test-code',
     })
     expect(webBrowserEventHarness.redirectListeners.size).toBe(0)
+  })
+
+  it('rejects Android auth before opening when the redirect activity is unregistered', async () => {
+    let didOpenBrowser = false
+    const facade = await loadFacade(createNative({
+      isRedirectUrlRegistered: () => false,
+      openBrowserAsync: async () => {
+        didOpenBrowser = true
+        return { type: 'opened' }
+      },
+    }))
+
+    await expect(facade.openAuthSessionAsync(
+      'https://provider.example/auth',
+      'nitroexample://auth'
+    )).rejects.toThrow('BrowserRedirectActivity')
+
+    expect(didOpenBrowser).toBe(false)
+    expect(webBrowserEventHarness.redirectListeners.size).toBe(0)
+  })
+
+  it('rejects concurrent Android auth sessions', async () => {
+    const facade = await loadFacade(createNative())
+    const first = facade.openAuthSessionAsync(
+      'https://provider.example/auth',
+      'nitroexample://auth'
+    )
+    await Bun.sleep(0)
+
+    await expect(facade.openAuthSessionAsync(
+      'https://provider.example/auth',
+      'nitroexample://auth'
+    )).rejects.toThrow('invalid state with a redirect handler')
+
+    emitAppState('background')
+    emitAppState('active')
+    await expect(first).resolves.toEqual({ type: WebBrowserResultType.DISMISS })
+  })
+
+  it('cleans up Android auth state when the browser fails to open', async () => {
+    let shouldFail = true
+    const facade = await loadFacade(createNative({
+      openBrowserAsync: async () => {
+        if (shouldFail) throw new Error('No browser is available')
+        return { type: 'opened' }
+      },
+    }))
+
+    await expect(facade.openAuthSessionAsync(
+      'https://provider.example/auth',
+      'nitroexample://auth'
+    )).rejects.toThrow('No browser is available')
+    expect(webBrowserEventHarness.redirectListeners.size).toBe(0)
+    expect(webBrowserEventHarness.appStateListeners.size).toBe(0)
+
+    shouldFail = false
+    const retry = facade.openAuthSessionAsync(
+      'https://provider.example/auth',
+      'nitroexample://auth'
+    )
+    await Bun.sleep(0)
+    emitRedirect('nitroexample://auth?code=retry')
+    await expect(retry).resolves.toEqual({
+      type: 'success',
+      url: 'nitroexample://auth?code=retry',
+    })
+
+    emitAppState('background')
+    emitAppState('active')
+    await Bun.sleep(0)
+  })
+
+  it('supports repeated Android auth sessions after cancellation', async () => {
+    const facade = await loadFacade(createNative())
+    const first = facade.openAuthSessionAsync(
+      'https://provider.example/auth',
+      'nitroexample://auth'
+    )
+    await Bun.sleep(0)
+    emitAppState('background')
+    emitAppState('active')
+    await expect(first).resolves.toEqual({ type: WebBrowserResultType.DISMISS })
+
+    const second = facade.openAuthSessionAsync(
+      'https://provider.example/auth',
+      'nitroexample://auth'
+    )
+    await Bun.sleep(0)
+    emitRedirect('nitroexample://auth?code=second')
+    await expect(second).resolves.toEqual({
+      type: 'success',
+      url: 'nitroexample://auth?code=second',
+    })
+
+    emitAppState('background')
+    emitAppState('active')
+    await Bun.sleep(0)
   })
 
   it('ignores non-matching redirects while waiting', async () => {

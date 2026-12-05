@@ -99,4 +99,5 @@ namespace margelo::nitro::webbrowser::swift_bridge {
   Promise<void> callAsync_Callback_void___NitroWebBrowser__NativeRedirectEvent(const Callback_void___NitroWebBrowser__NativeRedirectEvent& callback, const void* NON_NULL param0);
   void callAndForget_Callback_void___NitroWebBrowser__NativeRedirectEvent(const Callback_void___NitroWebBrowser__NativeRedirectEvent& callback, const void* NON_NULL param0);
   Callback_void___NitroWebBrowser__NativeRedirectEvent create_Callback_void___NitroWebBrowser__NativeRedirectEvent(std::function<Result<void, margelo::nitro::webbrowser::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
+  using Result_bool = Result<bool, margelo::nitro::webbrowser::swift_bridge::ResultTag>;
 } // namespace margelo::nitro::webbrowser::swift_bridge

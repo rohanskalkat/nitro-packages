@@ -82,5 +82,6 @@ export declare class WebBrowser extends HybridObject {
   static cancelPendingBrowserOpen(): Promise<void>
   static getCurrentAppState(): NativeAppStateStatus | undefined
   static addOnAppStateChangedListener(listener: (state: NativeAppStateStatus) => void): ListenerSubscription
+  static isRedirectUrlRegistered(url: string): boolean
   static addOnRedirectUrlListener(listener: (event: NativeRedirectEvent) => void): ListenerSubscription
 }

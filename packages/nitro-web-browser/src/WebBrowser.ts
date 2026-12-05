@@ -36,6 +36,7 @@ export interface WebBrowserNativeBoundary {
   openAuthSessionAsync(authUrl: string, redirectUrl?: string, options?: NativeWebBrowserOpenOptions): Promise<NativeWebBrowserAuthSessionResult>
   dismissAuthSession(): void
   cancelPendingBrowserOpen(): Promise<void>
+  isRedirectUrlRegistered(url: string): boolean
 }
 
 let nativeWebBrowser: WebBrowserNativeBoundary = NitroWebBrowser
@@ -92,6 +93,13 @@ export async function openAuthSessionAsync(
   if (authSessionIsNativelySupported()) {
     const result = await nativeWebBrowser.openAuthSessionAsync(url, redirectUrl ?? undefined, processOptions(options))
     return authSessionResult(result)
+  }
+  if (Platform.OS === 'android' && redirectUrl != null && !nativeWebBrowser.isRedirectUrlRegistered(redirectUrl)) {
+    throw new Error(
+      `The redirect URL "${redirectUrl}" is not registered for nitro-web-browser. ` +
+        'Register com.margelo.nitro.webbrowser.BrowserRedirectActivity with an exported ' +
+        'android.intent.action.VIEW and android.intent.category.BROWSABLE intent filter for this URL in AndroidManifest.xml.'
+    )
   }
   return openAuthSessionPolyfillAsync(url, redirectUrl, options)
 }
