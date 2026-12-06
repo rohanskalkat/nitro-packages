@@ -1,7 +1,19 @@
 {
   "name": "nitro-web-browser",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "System browser and web authentication sessions for NitroUI.",
+  "dependencies": {
+    "nitro-core": "catalog:",
+    "nitro-ui-renderer": "0.3.0",
+    "nitro-ui-core": "0.3.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "tag": "latest",
+    "access": "public"
+  },
   "license": "MIT",
   "type": "module",
   "module": "src/index.ts",
@@ -13,20 +25,8 @@
     },
     "./package.json": "./package.json"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
-  "publishConfig": {
-    "tag": "latest",
-    "access": "public"
-  },
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
-  },
-  "dependencies": {
-    "nitro-core": "catalog:",
-    "nitro-ui-renderer": "0.3.0",
-    "nitro-ui-core": "0.3.0"
   },
   "nitroUI": {
     "android": {
