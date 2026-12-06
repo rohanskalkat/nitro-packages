@@ -1,6 +1,6 @@
 {
   "name": "nitro-web-browser",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "System browser and web authentication sessions for NitroUI.",
   "dependencies": {
     "nitro-core": "catalog:",
