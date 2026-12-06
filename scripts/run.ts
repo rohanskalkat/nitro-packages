@@ -1,6 +1,7 @@
 export async function run(command: string[], cwd: string): Promise<void> {
   const process = Bun.spawn(command, {
     cwd: cwd,
+    stdin: 'inherit',
     stdout: 'inherit',
     stderr: 'inherit',
   })
