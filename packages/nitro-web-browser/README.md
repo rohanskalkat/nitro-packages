@@ -6,17 +6,19 @@ The package opens an in-app browser for ordinary web content and a system authen
 
 ## Installation
 
-The package is not currently published. In this workspace, consume it as a workspace dependency:
+Install the package in a NitroUI application:
 
-```json
-{
-  "dependencies": {
-    "nitro-web-browser": "workspace:*"
-  }
-}
+```sh
+npm install nitro-web-browser
 ```
 
-After adding it to a NitroUI app, run the normal NitroUI preparation and native build commands for that app.
+Or with Bun:
+
+```sh
+bun add nitro-web-browser
+```
+
+After adding it, run the normal NitroUI preparation and native build commands for that application.
 
 ## Usage
 
