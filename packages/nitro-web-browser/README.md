@@ -6,7 +6,7 @@ The package opens an in-app or system browser for ordinary web content and a sys
 
 ## Installation
 
-Install the package and its `nitro-compat` peer dependency in a NitroUI application:
+Install the package and its `nitro-compat` (`>=0.1.0`) peer dependency directly in the NitroUI application:
 
 ```sh
 npm install nitro-web-browser nitro-compat
@@ -18,7 +18,9 @@ Or with Bun:
 bun add nitro-web-browser nitro-compat
 ```
 
-After adding it, run the normal NitroUI preparation and native build commands for that application.
+Because `nitro-ui-cli` autolinks native modules only from direct app dependencies (not transitive ones), `nitro-compat` must be installed directly so its native module and Android `CompatActivityInitializer` are linked and only a single shared instance is present. `nitro-ui-core` and `nitro-ui-renderer` (`>=0.3.0`) are also peer dependencies already provided by NitroUI applications.
+
+After adding them, run the normal NitroUI preparation and native build commands for your application.
 
 ## Usage
 
@@ -104,6 +106,8 @@ For every redirect scheme used by `openAuthSessionAsync`, register `BrowserRedir
 ```
 
 If a redirect URL has no matching registration, Android auth session creation rejects before opening the browser. The error names `BrowserRedirectActivity` and the required intent-filter shape.
+
+Also ensure `nitro-compat` is installed directly in the application so its `CompatActivityInitializer` attaches to `MainActivity`, and keep `android:launchMode="singleTask"` (the NitroUI default) or `"singleTop"` on `MainActivity` so `BrowserRedirectActivity` delivers completed redirects to `MainActivity` via `onNewIntent` (you do not need to add the `myapp` scheme to `MainActivity`'s own `<intent-filter>`).
 
 See `apps/example/android/app/src/main/AndroidManifest.xml` for a complete working registration using the `nitroexample` scheme.
 
