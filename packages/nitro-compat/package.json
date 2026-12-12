@@ -10,8 +10,8 @@
     "nitro-ui-renderer": ">=0.3.0"
   },
   "devDependencies": {
-    "nitro-ui-core": "0.3.0",
-    "nitro-ui-renderer": "0.3.0"
+    "nitro-ui-core": "0.6.1",
+    "nitro-ui-renderer": "0.6.1"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
