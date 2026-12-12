@@ -24,6 +24,7 @@
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroCompat/private/JCallback_void_NativeAppStateStatus.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
+#include <NitroCompat/private/JCallback_void.hpp>
 #include <NitroCompat/private/JCallback_void_NativeUrlEvent.hpp>
 #include <NitroCompat/private/JNativeUrlEvent.hpp>
 #include <NitroCompat/private/JHybridCompatSpec.hpp>
@@ -80,12 +81,15 @@ namespace margelo::nitro::compat {
 
   public:
     // Constructor and static members
+    static void initialize();
     static jni::local_ref<JOptional<JNativeAppStateStatus>> getCurrentAppState();
     static jni::local_ref<JListenerSubscription> addOnAppStateChangedListener(const jni::local_ref<JCallback<margelo::nitro::compat::JCallback_void_NativeAppStateStatus::JavaPart>>& listener);
+    static jni::local_ref<JListenerSubscription> addOnMemoryWarningListener(const jni::local_ref<JCallback<margelo::nitro::compat::JCallback_void::JavaPart>>& listener);
     static jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>> getInitialURL();
     static jni::local_ref<JListenerSubscription> addOnUrlListener(const jni::local_ref<JCallback<margelo::nitro::compat::JCallback_void_NativeUrlEvent::JavaPart>>& listener);
     static jni::local_ref<JTypedPromise<void>> openURL(const jni::local_ref<jni::JString>& url);
     static jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> canOpenURL(const jni::local_ref<jni::JString>& url);
+    static jni::local_ref<JTypedPromise<void>> openSettings();
 
   protected:
     const std::shared_ptr<const HybridClass>& getHybridClass() override {

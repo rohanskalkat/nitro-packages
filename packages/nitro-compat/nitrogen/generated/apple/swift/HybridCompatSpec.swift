@@ -22,12 +22,15 @@ public protocol HybridCompatSpec_protocol: HybridCompatSpec_base, HybridObject {
 
 
   // Static Methods
+  static func initialize() throws -> Void
   static func getCurrentAppState() throws -> NativeAppStateStatus?
   static func addOnAppStateChangedListener(listener: any Callback<(/* state */ NativeAppStateStatus), Void>) throws -> ListenerSubscription
+  static func addOnMemoryWarningListener(listener: any Callback<(), Void>) throws -> ListenerSubscription
   static func getInitialURL() throws -> any Promise<String?>
   static func addOnUrlListener(listener: any Callback<(/* event */ NativeUrlEvent), Void>) throws -> ListenerSubscription
   static func openURL(url: String) throws -> any Promise<Void>
   static func canOpenURL(url: String) throws -> any Promise<Bool>
+  static func openSettings() throws -> any Promise<Void>
 }
 
 public extension HybridCompatSpec_protocol {

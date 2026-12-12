@@ -1,10 +1,13 @@
 type HybridClassRegistry = Map<string, object>
 
+declare global {
+  var __nitroTestHybridRegistry: HybridClassRegistry | undefined
+}
+
 // Preloads for every package run in the same process during repository-wide
 // test runs, so the registry and proxy are shared through globalThis and
 // installed exactly once regardless of preload order.
-const registryScope = globalThis as { __nitroTestHybridRegistry?: HybridClassRegistry }
-const registry: HybridClassRegistry = registryScope.__nitroTestHybridRegistry ??= new Map()
+const registry: HybridClassRegistry = (globalThis.__nitroTestHybridRegistry ??= new Map())
 
 export function registerHybridClassForTests<T extends object>(name: string, value: T): T {
   registry.set(name, value)
@@ -14,34 +17,64 @@ export function registerHybridClassForTests<T extends object>(name: string, valu
 export type TestAppState = 'active' | 'background' | 'inactive' | 'unknown' | 'extension'
 
 interface CompatEventHarness {
+  initializeCalls: number
   currentAppState: TestAppState | undefined
   initialUrl: string | undefined
+  initialUrlError: Error | undefined
   openedUrls: string[]
+  openUrlError: Error | undefined
+  openSettingsCalls: number
+  openSettingsError: Error | undefined
+  canOpenUrlHandler: (url: string) => boolean
   urlListeners: Set<(event: { url: string }) => void>
   appStateListeners: Set<(state: TestAppState) => void>
+  memoryWarningListeners: Set<() => void>
   native: {
+    initialize: () => void
     getCurrentAppState: () => TestAppState | undefined
     addOnAppStateChangedListener: (listener: (state: TestAppState) => void) => { remove: () => boolean }
+    addOnMemoryWarningListener: (listener: () => void) => { remove: () => boolean }
     getInitialURL: () => Promise<string | undefined>
     addOnUrlListener: (listener: (event: { url: string }) => void) => { remove: () => boolean }
     openURL: (url: string) => Promise<void>
     canOpenURL: (url: string) => Promise<boolean>
+    openSettings: () => Promise<void>
   }
 }
 
 export const compatEventHarness: CompatEventHarness = {
+  initializeCalls: 0,
   currentAppState: 'active',
   initialUrl: undefined,
+  initialUrlError: undefined,
   openedUrls: [],
+  openUrlError: undefined,
+  openSettingsCalls: 0,
+  openSettingsError: undefined,
+  canOpenUrlHandler: () => true,
   urlListeners: new Set<(event: { url: string }) => void>(),
   appStateListeners: new Set<(state: TestAppState) => void>(),
+  memoryWarningListeners: new Set<() => void>(),
   native: {
+    initialize() {
+      compatEventHarness.initializeCalls += 1
+      compatEventHarness.appStateListeners.clear()
+      compatEventHarness.memoryWarningListeners.clear()
+      compatEventHarness.urlListeners.clear()
+    },
     getCurrentAppState: (): TestAppState | undefined => compatEventHarness.currentAppState,
     addOnAppStateChangedListener(listener: (state: TestAppState) => void) {
       compatEventHarness.appStateListeners.add(listener)
       return { remove: () => compatEventHarness.appStateListeners.delete(listener) }
     },
+    addOnMemoryWarningListener(listener: () => void) {
+      compatEventHarness.memoryWarningListeners.add(listener)
+      return { remove: () => compatEventHarness.memoryWarningListeners.delete(listener) }
+    },
     async getInitialURL(): Promise<string | undefined> {
+      if (compatEventHarness.initialUrlError !== undefined) {
+        throw compatEventHarness.initialUrlError
+      }
       return compatEventHarness.initialUrl
     },
     addOnUrlListener(listener: (event: { url: string }) => void) {
@@ -49,20 +82,36 @@ export const compatEventHarness: CompatEventHarness = {
       return { remove: () => compatEventHarness.urlListeners.delete(listener) }
     },
     async openURL(url: string): Promise<void> {
+      if (compatEventHarness.openUrlError !== undefined) {
+        throw compatEventHarness.openUrlError
+      }
       compatEventHarness.openedUrls.push(url)
     },
-    async canOpenURL(): Promise<boolean> {
-      return true
+    async canOpenURL(url: string): Promise<boolean> {
+      return compatEventHarness.canOpenUrlHandler(url)
+    },
+    async openSettings(): Promise<void> {
+      if (compatEventHarness.openSettingsError !== undefined) {
+        throw compatEventHarness.openSettingsError
+      }
+      compatEventHarness.openSettingsCalls += 1
     },
   },
 }
 
 export function resetCompatHarness() {
+  compatEventHarness.initializeCalls = 0
   compatEventHarness.currentAppState = 'active'
   compatEventHarness.initialUrl = undefined
+  compatEventHarness.initialUrlError = undefined
   compatEventHarness.openedUrls.length = 0
+  compatEventHarness.openUrlError = undefined
+  compatEventHarness.openSettingsCalls = 0
+  compatEventHarness.openSettingsError = undefined
+  compatEventHarness.canOpenUrlHandler = () => true
   compatEventHarness.urlListeners.clear()
   compatEventHarness.appStateListeners.clear()
+  compatEventHarness.memoryWarningListeners.clear()
 }
 
 export function installNitroModulesProxyForTests() {

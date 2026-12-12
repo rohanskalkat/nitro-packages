@@ -7,7 +7,7 @@ export interface LinkingUrlEvent {
 
 /**
  * React Native `Linking` compatibility subset: incoming URL events, initial
- * (cold-start) URL retrieval, and outbound URL opening.
+ * (cold-start) URL retrieval, settings navigation, and outbound URL opening.
  */
 export const Linking = {
   addEventListener(
@@ -28,5 +28,9 @@ export const Linking = {
 
   canOpenURL(url: string): Promise<boolean> {
     return NativeCompat.canOpenURL(url)
+  },
+
+  openSettings(): Promise<void> {
+    return NativeCompat.openSettings()
   },
 }

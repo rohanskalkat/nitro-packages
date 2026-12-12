@@ -19,10 +19,13 @@ export interface NativeUrlEvent {
   implementation: { className: 'HybridCompat' },
 })
 export declare class Compat extends HybridObject {
+  static initialize(): void
   static getCurrentAppState(): NativeAppStateStatus | undefined
   static addOnAppStateChangedListener(listener: (state: NativeAppStateStatus) => void): ListenerSubscription
+  static addOnMemoryWarningListener(listener: () => void): ListenerSubscription
   static getInitialURL(): Promise<string | undefined>
   static addOnUrlListener(listener: (event: NativeUrlEvent) => void): ListenerSubscription
   static openURL(url: string): Promise<void>
   static canOpenURL(url: string): Promise<boolean>
+  static openSettings(): Promise<void>
 }

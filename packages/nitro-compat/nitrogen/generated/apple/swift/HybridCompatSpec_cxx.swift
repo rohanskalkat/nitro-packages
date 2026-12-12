@@ -132,6 +132,15 @@ public final class HybridCompatSpec_cxx {
 
   // Static methods
 
+  public class func initialize() -> bridge.Result_void {
+    do {
+      try HybridCompat.initialize()
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public class func getCurrentAppState(__onResult: UnsafeRawPointer) -> bridge.Result_void {
     do {
       let value = try HybridCompat.getCurrentAppState()
@@ -147,6 +156,18 @@ public final class HybridCompatSpec_cxx {
   public class func addOnAppStateChangedListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
     do {
       let value = try HybridCompat.addOnAppStateChangedListener(listener: listener.load(as: margelo.nitro.compat.swift_bridge.Callback_void___NitroCompat__NativeAppStateStatus.self))
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public class func addOnMemoryWarningListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try HybridCompat.addOnMemoryWarningListener(listener: listener.load(as: margelo.nitro.compat.swift_bridge.Callback_void.self))
       withUnsafePointer(to: value) { pointer in
         margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
       }
@@ -192,6 +213,16 @@ public final class HybridCompatSpec_cxx {
     do {
       let value = try HybridCompat.canOpenURL(url: url)
       __outResult.initializeMemory(as: margelo.nitro.compat.swift_bridge.Promise_bool.self, repeating: value.toCpp(), count: 1)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public class func openSettings(__outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
+    do {
+      let value = try HybridCompat.openSettings()
+      __outResult.initializeMemory(as: margelo.nitro.compat.swift_bridge.Promise_void.self, repeating: value.toCpp(), count: 1)
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())

@@ -63,9 +63,13 @@ abstract class HybridCompatSpec: HybridObject() {
 
 
     // Static Methods
+    fun initialize(): Unit
+
     fun getCurrentAppState(): NativeAppStateStatus?
 
     fun addOnAppStateChangedListener(listener: Callback<(state: NativeAppStateStatus) -> Unit>): ListenerSubscription
+
+    fun addOnMemoryWarningListener(listener: Callback<() -> Unit>): ListenerSubscription
 
     fun getInitialURL(): Promise<String?>
 
@@ -74,6 +78,8 @@ abstract class HybridCompatSpec: HybridObject() {
     fun openURL(url: String): Promise<Unit>
 
     fun canOpenURL(url: String): Promise<Boolean>
+
+    fun openSettings(): Promise<Unit>
   }
 
   protected companion object Bridge {
@@ -86,6 +92,13 @@ abstract class HybridCompatSpec: HybridObject() {
     @JvmStatic
     @DoNotStrip
     @Keep
+    private fun initialize_cxx(): Unit {
+      HybridCompat.initialize()
+    }
+
+    @JvmStatic
+    @DoNotStrip
+    @Keep
     private fun getCurrentAppState_cxx(): NativeAppStateStatus? {
       return HybridCompat.getCurrentAppState()
     }
@@ -95,6 +108,13 @@ abstract class HybridCompatSpec: HybridObject() {
     @Keep
     private fun addOnAppStateChangedListener_cxx(listener: Callback<(state: NativeAppStateStatus) -> Unit>): ListenerSubscription {
       return HybridCompat.addOnAppStateChangedListener(listener)
+    }
+
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun addOnMemoryWarningListener_cxx(listener: Callback<() -> Unit>): ListenerSubscription {
+      return HybridCompat.addOnMemoryWarningListener(listener)
     }
 
     @JvmStatic
@@ -123,6 +143,13 @@ abstract class HybridCompatSpec: HybridObject() {
     @Keep
     private fun canOpenURL_cxx(url: String): Promise<Boolean> {
       return HybridCompat.canOpenURL(url)
+    }
+
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun openSettings_cxx(): Promise<Unit> {
+      return HybridCompat.openSettings()
     }
   }
 }

@@ -5,7 +5,26 @@ function emitAppState(state: 'active' | 'background' | 'inactive' | 'unknown' | 
   for (const listener of [...compatEventHarness.appStateListeners]) listener(state)
 }
 
+function emitMemoryWarning() {
+  for (const listener of [...compatEventHarness.memoryWarningListeners]) listener()
+}
+
 describe('AppState facade', () => {
+  it('initializes native hooks on package entrypoint import and clears stale listeners on re-init', async () => {
+    resetCompatHarness()
+    const { AppState } = await import('../src/index')
+    expect(compatEventHarness.initializeCalls).toBe(1)
+    expect(AppState.isAvailable).toBe(true)
+
+    const states: string[] = []
+    AppState.addEventListener('change', (state) => states.push(state))
+    AppState.addEventListener('memoryWarning', () => states.push('memoryWarning'))
+    compatEventHarness.native.initialize()
+    emitAppState('background')
+    emitMemoryWarning()
+    expect(states).toEqual([])
+  })
+
   it('exposes the current native state through currentState', async () => {
     resetCompatHarness()
     compatEventHarness.currentAppState = 'background'
@@ -15,21 +34,45 @@ describe('AppState facade', () => {
     expect(AppState.currentState).toBeNull()
   })
 
-  it('forwards native state changes to change listeners', async () => {
+  it('forwards native state changes in registration order and supports idempotent removal', async () => {
     resetCompatHarness()
     const { AppState } = await import('../src/AppState')
-    const states: string[] = []
-    const subscription = AppState.addEventListener('change', (state) => states.push(state))
+    const events: string[] = []
+    const first = AppState.addEventListener('change', (state) => events.push(`1:${state}`))
+    const second = AppState.addEventListener('change', (state) => events.push(`2:${state}`))
     emitAppState('inactive')
+    expect(events).toEqual(['1:inactive', '2:inactive'])
+    first.remove()
+    first.remove()
     emitAppState('background')
-    expect(states).toEqual(['inactive', 'background'])
-    subscription.remove()
+    expect(events).toEqual(['1:inactive', '2:inactive', '2:background'])
+    second.remove()
     emitAppState('active')
-    expect(states).toEqual(['inactive', 'background'])
+    expect(events).toEqual(['1:inactive', '2:inactive', '2:background'])
+  })
+
+  it('forwards memoryWarning notifications until removal', async () => {
+    resetCompatHarness()
+    const { AppState } = await import('../src/AppState')
+    let count = 0
+    const subscription = AppState.addEventListener('memoryWarning', () => {
+      count += 1
+    })
+    emitMemoryWarning()
+    expect(count).toBe(1)
+    subscription.remove()
+    subscription.remove()
+    emitMemoryWarning()
+    expect(count).toBe(1)
   })
 
   it('rejects unsupported event types', async () => {
     const { AppState } = await import('../src/AppState')
-    expect(() => AppState.addEventListener('blur' as never, () => {})).toThrow(TypeError)
+    expect(() => Reflect.apply(AppState.addEventListener, AppState, ['blur', () => {}])).toThrow(
+      TypeError,
+    )
+    expect(() => Reflect.apply(AppState.addEventListener, AppState, ['focus', () => {}])).toThrow(
+      TypeError,
+    )
   })
 })

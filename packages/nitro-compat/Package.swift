@@ -13,7 +13,8 @@ let cxxSettings: [CXXSetting] = [
   .define("NDEBUG", .when(configuration: .release)),
   .disableWarning("nullability-extension"),
 ]
-let swiftSources = ["ios", "\(generated)/apple/swift"]
+let swiftSources = ["ios/HybridCompat.swift", "\(generated)/apple/swift"]
+let bootstrapSources = ["ios/Bootstrap"]
 let bridgeSources = ["c++", "NitroCompat-Swift-Cxx-Bridge.cpp", "NitroCompatAutolinking.cpp"]
 // Handwritten C++ in cpp/ is shared with Android and compiles with the generated shared C++.
 let userCxxSources = ["cpp"].filter(exists)
@@ -40,7 +41,7 @@ let package = Package(
   name: name,
   platforms: [.iOS(.v16), .macOS(.v13)],
   products: [
-    .library(name: name, targets: ["\(name)Cxx", name, "\(name)SwiftBridge"])
+    .library(name: name, targets: ["\(name)Cxx", "\(name)Bootstrap", name, "\(name)SwiftBridge"])
   ],
   dependencies: [
     .package(path: "../nitro-core")
@@ -62,8 +63,19 @@ let package = Package(
       cxxSettings: cxxSettings
     ),
     .target(
+      name: "\(name)Bootstrap",
+      path: ".",
+      exclude: excludes(in: ".", keeping: bootstrapSources),
+      sources: bootstrapSources,
+      publicHeadersPath: "ios/Bootstrap/include",
+      linkerSettings: [
+        .linkedFramework("UIKit", .when(platforms: [.iOS])),
+        .linkedFramework("AppKit", .when(platforms: [.macOS])),
+      ]
+    ),
+    .target(
       name: name,
-      dependencies: [.target(name: "\(name)AppleCxx")] + nitroDependencies,
+      dependencies: [.target(name: "\(name)AppleCxx"), .target(name: "\(name)Bootstrap")] + nitroDependencies,
       path: ".",
       exclude: excludes(in: ".", keeping: swiftSources),
       sources: swiftSources,

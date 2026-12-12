@@ -22,6 +22,13 @@ namespace margelo::nitro::compat {
 
   // Static methods
 
+  void HybridCompatSpecSwift::initialize() {
+    auto __result = ::NitroCompat::HybridCompatSpec_cxx::initialize();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   swift::Optional<::NitroCompat::NativeAppStateStatus> HybridCompatSpecSwift::getCurrentAppState() {
     auto __result = receiveSwiftResult<swift::Optional<::NitroCompat::NativeAppStateStatus>>([&](const void* __onResult) {
       return ::NitroCompat::HybridCompatSpec_cxx::getCurrentAppState(__onResult);
@@ -36,6 +43,18 @@ namespace margelo::nitro::compat {
     auto __result = ([&](const void* listener) {
       return receiveSwiftResult<::NitroCompat::ListenerSubscription>([&](const void* __onResult) {
         return ::NitroCompat::HybridCompatSpec_cxx::addOnAppStateChangedListener(listener, __onResult);
+      });
+    })(std::addressof(listener));
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  ::NitroCompat::ListenerSubscription HybridCompatSpecSwift::addOnMemoryWarningListener(const Callback<void()>& listener) {
+    auto __result = ([&](const void* listener) {
+      return receiveSwiftResult<::NitroCompat::ListenerSubscription>([&](const void* __onResult) {
+        return ::NitroCompat::HybridCompatSpec_cxx::addOnMemoryWarningListener(listener, __onResult);
       });
     })(std::addressof(listener));
     if (__result.hasError()) [[unlikely]] {
@@ -86,14 +105,27 @@ namespace margelo::nitro::compat {
     return std::move(__result.value());
   }
 
+  Promise<void> HybridCompatSpecSwift::openSettings() {
+    auto __result = withCxxResult<Promise<void>>([&](void* __outResult) {
+      return ::NitroCompat::HybridCompatSpec_cxx::openSettings(__outResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   const std::shared_ptr<const HybridClass>& HybridCompatSpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerStaticHybridMethod("initialize", &HybridCompatSpecSwift::initialize);
       clazz.registerStaticHybridMethod("getCurrentAppState", &HybridCompatSpecSwift::getCurrentAppState);
       clazz.registerStaticHybridMethod("addOnAppStateChangedListener", &HybridCompatSpecSwift::addOnAppStateChangedListener);
+      clazz.registerStaticHybridMethod("addOnMemoryWarningListener", &HybridCompatSpecSwift::addOnMemoryWarningListener);
       clazz.registerStaticHybridMethod("getInitialURL", &HybridCompatSpecSwift::getInitialURL);
       clazz.registerStaticHybridMethod("addOnUrlListener", &HybridCompatSpecSwift::addOnUrlListener);
       clazz.registerStaticHybridMethod("openURL", &HybridCompatSpecSwift::openURL);
       clazz.registerStaticHybridMethod("canOpenURL", &HybridCompatSpecSwift::canOpenURL);
+      clazz.registerStaticHybridMethod("openSettings", &HybridCompatSpecSwift::openSettings);
     });
     return hybridClass;
   }

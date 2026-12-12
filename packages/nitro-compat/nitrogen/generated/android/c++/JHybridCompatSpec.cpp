@@ -18,12 +18,18 @@
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroCompat/private/JCallback_void_NativeAppStateStatus.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
+#include <NitroCompat/private/JCallback_void.hpp>
 #include <NitroCompat/private/JCallback_void_NativeUrlEvent.hpp>
 #include <NitroCompat/private/JNativeUrlEvent.hpp>
 
 namespace margelo::nitro::compat {
 
   JHybridCompatSpec::~JHybridCompatSpec() = default;
+
+  void JHybridCompatSpec::initialize() {
+    static const auto __method = JHybridCompatSpec::JavaPart::javaClassStatic()->getStaticMethod<void()>("initialize_cxx");
+    __method(JHybridCompatSpec::JavaPart::javaClassStatic());
+  }
 
   jni::local_ref<JOptional<JNativeAppStateStatus>> JHybridCompatSpec::getCurrentAppState() {
     static const auto __method = JHybridCompatSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JOptional<JNativeAppStateStatus>>()>("getCurrentAppState_cxx");
@@ -33,6 +39,12 @@ namespace margelo::nitro::compat {
 
   jni::local_ref<JListenerSubscription> JHybridCompatSpec::addOnAppStateChangedListener(const jni::local_ref<JCallback<margelo::nitro::compat::JCallback_void_NativeAppStateStatus::JavaPart>>& listener) {
     static const auto __method = JHybridCompatSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::compat::JCallback_void_NativeAppStateStatus::JavaPart>> /* listener */)>("addOnAppStateChangedListener_cxx");
+    auto __result = __method(JHybridCompatSpec::JavaPart::javaClassStatic(), listener);
+    return __result;
+  }
+
+  jni::local_ref<JListenerSubscription> JHybridCompatSpec::addOnMemoryWarningListener(const jni::local_ref<JCallback<margelo::nitro::compat::JCallback_void::JavaPart>>& listener) {
+    static const auto __method = JHybridCompatSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::compat::JCallback_void::JavaPart>> /* listener */)>("addOnMemoryWarningListener_cxx");
     auto __result = __method(JHybridCompatSpec::JavaPart::javaClassStatic(), listener);
     return __result;
   }
@@ -61,14 +73,23 @@ namespace margelo::nitro::compat {
     return __result;
   }
 
+  jni::local_ref<JTypedPromise<void>> JHybridCompatSpec::openSettings() {
+    static const auto __method = JHybridCompatSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JTypedPromise<void>>()>("openSettings_cxx");
+    auto __result = __method(JHybridCompatSpec::JavaPart::javaClassStatic());
+    return __result;
+  }
+
   const std::shared_ptr<const HybridClass>& JHybridCompatSpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerStaticHybridMethod("initialize", &JHybridCompatSpec::initialize);
       clazz.registerStaticHybridMethod("getCurrentAppState", &JHybridCompatSpec::getCurrentAppState);
       clazz.registerStaticHybridMethod("addOnAppStateChangedListener", &JHybridCompatSpec::addOnAppStateChangedListener);
+      clazz.registerStaticHybridMethod("addOnMemoryWarningListener", &JHybridCompatSpec::addOnMemoryWarningListener);
       clazz.registerStaticHybridMethod("getInitialURL", &JHybridCompatSpec::getInitialURL);
       clazz.registerStaticHybridMethod("addOnUrlListener", &JHybridCompatSpec::addOnUrlListener);
       clazz.registerStaticHybridMethod("openURL", &JHybridCompatSpec::openURL);
       clazz.registerStaticHybridMethod("canOpenURL", &JHybridCompatSpec::canOpenURL);
+      clazz.registerStaticHybridMethod("openSettings", &JHybridCompatSpec::openSettings);
     });
     return hybridClass;
   }

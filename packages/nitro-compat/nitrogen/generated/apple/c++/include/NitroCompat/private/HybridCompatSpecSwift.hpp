@@ -58,12 +58,15 @@ namespace margelo::nitro::compat {
     // Properties
     // Methods
     // Static methods
+    static void initialize();
     static swift::Optional<::NitroCompat::NativeAppStateStatus> getCurrentAppState();
     static ::NitroCompat::ListenerSubscription addOnAppStateChangedListener(const Callback<void(::NitroCompat::NativeAppStateStatus)>& listener);
+    static ::NitroCompat::ListenerSubscription addOnMemoryWarningListener(const Callback<void()>& listener);
     static Promise<swift::Optional<swift::String>> getInitialURL();
     static ::NitroCompat::ListenerSubscription addOnUrlListener(const Callback<void(const ::NitroCompat::NativeUrlEvent&)>& listener);
     static Promise<void> openURL(const swift::String& url);
     static Promise<bool> canOpenURL(const swift::String& url);
+    static Promise<void> openSettings();
 
   protected:
     const std::shared_ptr<const HybridClass>& getHybridClass() override {
