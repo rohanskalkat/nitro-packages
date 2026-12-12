@@ -39,12 +39,8 @@
 #include <NitroWebBrowser/private/NativeWebBrowserResult-Swift.hpp>
 #include <NitroWebBrowser/private/NativeWebBrowserAuthSessionResultType-Swift.hpp>
 #include <NitroWebBrowser/private/NativeWebBrowserAuthSessionResult-Swift.hpp>
-#include <NitroWebBrowser/private/NativeAppStateStatus-Swift.hpp>
-#include <NitroModules/Callback.hpp>
-#include <NitroWebBrowser/private/ListenerSubscription-Swift.hpp>
 #include <NitroWebBrowser/private/Record_swift__String_swift__String-Swift.hpp>
 #include <NitroWebBrowser/private/NativeWebBrowserDismissButtonStyle-Swift.hpp>
 #include <NitroWebBrowser/private/NativeWebBrowserPresentationStyle-Swift.hpp>
 #include <NitroWebBrowser/private/NativeWebBrowserOpenOptions-Swift.hpp>
-#include <NitroWebBrowser/private/NativeRedirectEvent-Swift.hpp>
 #include <NitroModules/Result.hpp>

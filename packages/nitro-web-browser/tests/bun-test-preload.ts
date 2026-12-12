@@ -6,7 +6,12 @@ import { dirname, join } from 'node:path'
 // preload once regardless of which package a test file belongs to, and the
 // hybrid class names are namespaced, so registering for other packages is
 // harmless.
-const { registerHybridClassForTests, webBrowserEventHarness } = await import('./nitro-test-runtime')
+const {
+  hasHybridClassForTests,
+  registerHybridClassForTests,
+  sharedCompatHarness,
+  webBrowserEventHarness,
+} = await import('./nitro-test-runtime')
 const packageRequire = createRequire(join(import.meta.dir, '../package.json'))
 const rendererManifest = packageRequire.resolve('nitro-ui-renderer/package.json')
 const colorModule = await import(`file://${join(dirname(rendererManifest), 'src/ColorValue.ts')}`)
@@ -22,4 +27,7 @@ registerHybridClassForTests('NitroModulesProxy', TestHybridObject)
 registerHybridClassForTests('core.Platform', {
   OS: 'android',
 })
+if (!hasHybridClassForTests('compat.Compat')) {
+  registerHybridClassForTests('compat.Compat', sharedCompatHarness.native)
+}
 registerHybridClassForTests('webbrowser.WebBrowser', webBrowserEventHarness.native)

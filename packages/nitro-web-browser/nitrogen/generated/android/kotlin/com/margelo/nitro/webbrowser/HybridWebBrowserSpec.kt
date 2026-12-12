@@ -12,7 +12,6 @@ import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
 import com.margelo.nitro.core.Promise
-import com.margelo.nitro.core.Callback
 import com.margelo.nitro.webbrowser.HybridWebBrowser
 import com.margelo.nitro.core.HybridObject
 
@@ -81,13 +80,7 @@ abstract class HybridWebBrowserSpec: HybridObject() {
 
     fun cancelPendingBrowserOpen(): Promise<Unit>
 
-    fun getCurrentAppState(): NativeAppStateStatus?
-
-    fun addOnAppStateChangedListener(listener: Callback<(state: NativeAppStateStatus) -> Unit>): ListenerSubscription
-
     fun isRedirectUrlRegistered(url: String): Boolean
-
-    fun addOnRedirectUrlListener(listener: Callback<(event: NativeRedirectEvent) -> Unit>): ListenerSubscription
   }
 
   protected companion object Bridge {
@@ -163,29 +156,8 @@ abstract class HybridWebBrowserSpec: HybridObject() {
     @JvmStatic
     @DoNotStrip
     @Keep
-    private fun getCurrentAppState_cxx(): NativeAppStateStatus? {
-      return HybridWebBrowser.getCurrentAppState()
-    }
-
-    @JvmStatic
-    @DoNotStrip
-    @Keep
-    private fun addOnAppStateChangedListener_cxx(listener: Callback<(state: NativeAppStateStatus) -> Unit>): ListenerSubscription {
-      return HybridWebBrowser.addOnAppStateChangedListener(listener)
-    }
-
-    @JvmStatic
-    @DoNotStrip
-    @Keep
     private fun isRedirectUrlRegistered_cxx(url: String): Boolean {
       return HybridWebBrowser.isRedirectUrlRegistered(url)
-    }
-
-    @JvmStatic
-    @DoNotStrip
-    @Keep
-    private fun addOnRedirectUrlListener_cxx(listener: Callback<(event: NativeRedirectEvent) -> Unit>): ListenerSubscription {
-      return HybridWebBrowser.addOnRedirectUrlListener(listener)
     }
   }
 }

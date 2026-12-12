@@ -1,22 +1,8 @@
 type HybridClassRegistry = Map<string, object>
 
-declare global {
-  var __nitroTestHybridRegistry: HybridClassRegistry | undefined
-}
-
-// Preloads for every package run in the same process during repository-wide
-// test runs, so the registry and proxy are shared through globalThis and
-// installed exactly once regardless of preload order.
-const registry: HybridClassRegistry = (globalThis.__nitroTestHybridRegistry ??= new Map())
-
-export function registerHybridClassForTests<T extends object>(name: string, value: T): T {
-  registry.set(name, value)
-  return value
-}
-
 export type TestAppState = 'active' | 'background' | 'inactive' | 'unknown' | 'extension'
 
-interface CompatEventHarness {
+export interface CompatEventHarness {
   initializeCalls: number
   currentAppState: TestAppState | undefined
   initialUrl: string | undefined
@@ -42,7 +28,22 @@ interface CompatEventHarness {
   }
 }
 
-export const compatEventHarness: CompatEventHarness = {
+declare global {
+  var __nitroTestHybridRegistry: HybridClassRegistry | undefined
+  var __nitroTestCompatHarness: CompatEventHarness | undefined
+}
+
+// Preloads for every package run in the same process during repository-wide
+// test runs, so the registry and compat harness are shared through globalThis and
+// installed once regardless of preload order.
+const registry: HybridClassRegistry = (globalThis.__nitroTestHybridRegistry ??= new Map())
+
+export function registerHybridClassForTests<T extends object>(name: string, value: T): T {
+  registry.set(name, value)
+  return value
+}
+
+export const compatEventHarness: CompatEventHarness = (globalThis.__nitroTestCompatHarness ??= {
   initializeCalls: 0,
   currentAppState: 'active',
   initialUrl: undefined,
@@ -97,7 +98,7 @@ export const compatEventHarness: CompatEventHarness = {
       compatEventHarness.openSettingsCalls += 1
     },
   },
-}
+})
 
 export function resetCompatHarness() {
   compatEventHarness.initializeCalls = 0

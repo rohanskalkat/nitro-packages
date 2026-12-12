@@ -29,11 +29,6 @@ namespace NitroWebBrowser { class NativeWebBrowserResult; }
 namespace NitroWebBrowser { class NativeWebBrowserAuthSessionResultType; }
 // Forward declaration of `NativeWebBrowserAuthSessionResult` to properly resolve imports.
 namespace NitroWebBrowser { class NativeWebBrowserAuthSessionResult; }
-// Forward declaration of `NativeAppStateStatus` to properly resolve imports.
-namespace NitroWebBrowser { class NativeAppStateStatus; }
-#include <NitroModules/Callback.hpp>
-// Forward declaration of `ListenerSubscription` to properly resolve imports.
-namespace NitroWebBrowser { class ListenerSubscription; }
 // Forward declaration of `Record_swift__String_swift__String` to properly resolve imports.
 namespace NitroWebBrowser { class Record_swift__String_swift__String; }
 // Forward declaration of `NativeWebBrowserDismissButtonStyle` to properly resolve imports.
@@ -42,8 +37,6 @@ namespace NitroWebBrowser { class NativeWebBrowserDismissButtonStyle; }
 namespace NitroWebBrowser { class NativeWebBrowserPresentationStyle; }
 // Forward declaration of `NativeWebBrowserOpenOptions` to properly resolve imports.
 namespace NitroWebBrowser { class NativeWebBrowserOpenOptions; }
-// Forward declaration of `NativeRedirectEvent` to properly resolve imports.
-namespace NitroWebBrowser { class NativeRedirectEvent; }
 #include <NitroModules/Result.hpp>
 #include <NitroModules/HybridObject.hpp>
 // Forward declaration of `HybridWebBrowserSpecSwift` to properly resolve imports.
@@ -86,18 +79,5 @@ namespace margelo::nitro::webbrowser::swift_bridge {
   // Distinct specializations prevent duplicate Swift metadata across module headers.
   struct ResultTag {};
   using Result_void = Result<void, margelo::nitro::webbrowser::swift_bridge::ResultTag>;
-  using Callback_void = Callback<void()>;
-  Result<void, margelo::nitro::webbrowser::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
-  Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::webbrowser::swift_bridge::ResultTag>()> closure);
-  using Callback_void___NitroWebBrowser__NativeAppStateStatus = Callback<void(::NitroWebBrowser::NativeAppStateStatus)>;
-  Result<void, margelo::nitro::webbrowser::swift_bridge::ResultTag> callSync_Callback_void___NitroWebBrowser__NativeAppStateStatus(const Callback_void___NitroWebBrowser__NativeAppStateStatus& callback, const void* NON_NULL param0) noexcept;
-  Promise<void> callAsync_Callback_void___NitroWebBrowser__NativeAppStateStatus(const Callback_void___NitroWebBrowser__NativeAppStateStatus& callback, const void* NON_NULL param0);
-  void callAndForget_Callback_void___NitroWebBrowser__NativeAppStateStatus(const Callback_void___NitroWebBrowser__NativeAppStateStatus& callback, const void* NON_NULL param0);
-  Callback_void___NitroWebBrowser__NativeAppStateStatus create_Callback_void___NitroWebBrowser__NativeAppStateStatus(std::function<Result<void, margelo::nitro::webbrowser::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
-  using Callback_void___NitroWebBrowser__NativeRedirectEvent = Callback<void(const ::NitroWebBrowser::NativeRedirectEvent&)>;
-  Result<void, margelo::nitro::webbrowser::swift_bridge::ResultTag> callSync_Callback_void___NitroWebBrowser__NativeRedirectEvent(const Callback_void___NitroWebBrowser__NativeRedirectEvent& callback, const void* NON_NULL param0) noexcept;
-  Promise<void> callAsync_Callback_void___NitroWebBrowser__NativeRedirectEvent(const Callback_void___NitroWebBrowser__NativeRedirectEvent& callback, const void* NON_NULL param0);
-  void callAndForget_Callback_void___NitroWebBrowser__NativeRedirectEvent(const Callback_void___NitroWebBrowser__NativeRedirectEvent& callback, const void* NON_NULL param0);
-  Callback_void___NitroWebBrowser__NativeRedirectEvent create_Callback_void___NitroWebBrowser__NativeRedirectEvent(std::function<Result<void, margelo::nitro::webbrowser::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
   using Result_bool = Result<bool, margelo::nitro::webbrowser::swift_bridge::ResultTag>;
 } // namespace margelo::nitro::webbrowser::swift_bridge

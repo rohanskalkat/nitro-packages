@@ -8,16 +8,10 @@
 #include <NitroWebBrowser/private/NitroWebBrowserOnLoad.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
 #include <NitroWebBrowser/private/JHybridWebBrowserSpec.hpp>
-#include <NitroWebBrowser/private/JCallback_void.hpp>
-#include <NitroWebBrowser/private/JCallback_void_NativeAppStateStatus.hpp>
-#include <NitroWebBrowser/private/JCallback_void_NativeRedirectEvent.hpp>
 
 namespace margelo::nitro::webbrowser {
   void registerAllNatives() {
     margelo::nitro::webbrowser::JHybridWebBrowserSpec::CxxPart::registerNatives();
-    margelo::nitro::webbrowser::JCallback_void::registerNatives();
-    margelo::nitro::webbrowser::JCallback_void_NativeAppStateStatus::registerNatives();
-    margelo::nitro::webbrowser::JCallback_void_NativeRedirectEvent::registerNatives();
 
     HybridClassRegistry::registerHybridClass("webbrowser.WebBrowser", JHybridWebBrowserSpec::Class::get());
   }

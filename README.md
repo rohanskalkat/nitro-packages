@@ -25,14 +25,14 @@ The root `package.json` follows NitroUI's workspace pattern:
 
 | Package | Status |
 | --- | --- |
-| `nitro-web-browser` | System browser and OAuth web-authentication package ported from `expo-web-browser`. |
-| `nitro-compat` | React Native-compatible `AppState` and `Linking` primitives for NitroUI. |
+| `nitro-web-browser` | System browser and OAuth web-authentication package for iOS 16+, macOS 13+, and Android API 26+, ported from `expo-web-browser`. Declares `nitro-compat` as a peer dependency. |
+| `nitro-compat` | React Native-compatible `AppState` and `Linking` primitives for NitroUI targeting iOS 16+, macOS 13+, and Android API 26+. |
 
 ## Example app and tests
 
-`apps/example` was scaffolded with `create-nitro-ui@0.3.0`. It owns its permanent `ios/` and `android/` projects, like a normal NitroUI app. It already consumes `nitro-web-browser` through `workspace:*`, so new package code is exercised without publishing first.
+`apps/example` runs NitroUI `0.6.1`. It owns its permanent `ios/` and `android/` projects, like a normal NitroUI app, and consumes both `nitro-web-browser` and `nitro-compat` through `workspace:*`, so new package code is exercised without publishing first.
 
-Device tests use [`nitro-ui-harness`](https://www.npmjs.com/package/nitro-ui-harness), the same test harness style as the NitroUI repository. Test files are named `*.harness.ts` or `*.harness.tsx` and run inside the example app's Hermes runtime. The browser package tests are in [web-browser.harness.ts](apps/example/__tests__/web-browser.harness.ts), with platform-specific coverage beside it. Without an explicit `--device`, the harness uses the booted iOS simulator or the only connected Android device.
+Device tests use [`nitro-ui-harness`](https://www.npmjs.com/package/nitro-ui-harness), the same test harness style as the NitroUI repository. Test files are named `*.harness.ts` or `*.harness.tsx` and run inside the example app's Hermes runtime. The device test suites live in [compat.harness.ts](apps/example/__tests__/compat.harness.ts) and [web-browser.harness.ts](apps/example/__tests__/web-browser.harness.ts), with platform-specific browser coverage in `web-browser.ios.harness.ts` and `web-browser.android.harness.ts`. Without an explicit `--device`, the harness uses the booted iOS simulator or the only connected Android device.
 
 Useful commands:
 
@@ -54,14 +54,14 @@ cd apps/example
 bun run start
 ```
 
-NitroUI 0.3.0 supports development on Apple Silicon macOS and x86-64 Linux or Windows. iOS builds require macOS with Xcode 27 and target iOS 16 or newer. Android builds require JDK 17, Android SDK 36, NDK `29.0.14206865`, CMake `3.22.1`, Python 3, and Ninja, and target Android API 26 or newer. Set `ANDROID_HOME` and add the SDK `platform-tools` to `PATH` for Android device builds. Linux and Windows hosts support Android builds only.
+NitroUI `0.6.1` supports development on Apple Silicon macOS and x86-64 Linux or Windows. iOS builds require macOS with Xcode 27 and target iOS 16 or newer (the packages' `Package.swift` manifests also declare macOS 13 or newer for SwiftPM library consumers). Android builds require JDK 17, Android SDK 36, NDK `29.0.14206865`, CMake `3.22.1`, Python 3, and Ninja, and target Android API 26 or newer. Set `ANDROID_HOME` and add the SDK `platform-tools` to `PATH` for Android device builds. Linux and Windows hosts support Android builds only.
 
 ## Adding a package
 
 1. Copy or rename `packages/nitro-web-browser`, or create the same minimal package shape.
 2. Use a public npm-compatible package name and remove `private` when the package is ready.
 3. Keep TypeScript source in `src/` and use the shared `config/tsconfig.hermes.json`.
-4. For a native Nitro module, add `nitro.json`, `src/<Name>.nitro.ts`, `ios/`, `android/`, and optionally `cpp/`. Use `nitro-core` and `nitrogen` through `catalog:` so they stay pinned together.
+4. For a native Nitro module, add `nitro.json`, `src/specs/<Name>.nitro.ts`, `ios/`, `android/`, and optionally `cpp/`. Use `nitro-core` and `nitrogen` through `catalog:` so they stay pinned together. If your native package depends on another native workspace package (such as `nitro-web-browser` depending on `nitro-compat`), declare it in `peerDependencies` (with `workspace:*` in `devDependencies`) because `nitro-ui-cli` only autolinks direct dependencies of the consuming app.
 5. Run `bun run specs` after changing a Nitro spec and commit the generated `nitrogen/generated` files.
 6. Add the package to `apps/example` with `workspace:*` and cover its behavior with a harness test where practical.
 7. Run `bun install`, `bun run prepare:example`, and `bun run typecheck`.
@@ -86,13 +86,15 @@ Preview archives:
 
 ```sh
 bun run release
+bun run release --package nitro-compat
 bun run release --package nitro-web-browser
 ```
 
-Prepare a coordinated version bump:
+Prepare a coordinated or single-package version bump (run before committing and landing the release commit; `scripts/release.ts` rejects combining `--version` with `--publish` in one invocation):
 
 ```sh
 bun run release --version 0.1.0
+bun run release --package nitro-compat --version 0.1.0
 ```
 
 Publish already-versioned packages from a clean release checkout:
@@ -105,6 +107,7 @@ bun run release --verify
 Publish one package:
 
 ```sh
+bun run release --package nitro-compat --publish
 bun run release --package nitro-web-browser --publish
 ```
 

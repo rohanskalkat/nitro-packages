@@ -7,7 +7,7 @@ unmodified.
 
 ## Installation
 
-Install the package in a NitroUI application:
+Install the package as a **direct dependency** of the NitroUI application (even when another library such as `nitro-web-browser` lists it as a peer dependency), so `nitro-ui-cli` autolinks its native Swift/Kotlin code and Android `CompatActivityInitializer` and only one runtime instance exists:
 
 ```sh
 npm install nitro-compat
@@ -19,8 +19,7 @@ Or with Bun:
 bun add nitro-compat
 ```
 
-After adding it, run the normal NitroUI preparation and native build commands
-for that application (`nitro-ui prepare` / `nitro-ui ios` / `nitro-ui android`).
+`nitro-ui-core` and `nitro-ui-renderer` (`>=0.3.0`) are declared as peer dependencies and are already provided by NitroUI applications. After installing `nitro-compat`, run the normal NitroUI preparation and native build commands for your target platform (`nitro-ui prepare`, `nitro-ui ios`, `nitro-ui android`, or your macOS desktop build).
 
 ## APIs
 
@@ -83,7 +82,7 @@ Links delivered while the app is running emit `url` events without overwriting
 
 ## Platform support & limitations
 
-iOS, Android, and macOS.
+iOS 16+, macOS 13+, and Android API 26+.
 
 - `AppState.addEventListener` supports `'change'` and `'memoryWarning'`; `'blur'`
   and `'focus'` (Windows-only in upstream React Native) throw `TypeError`.
@@ -125,9 +124,11 @@ Host unit tests run with:
 bun test
 ```
 
-End-to-end device harness tests live in `apps/example/__tests__` and run via:
+End-to-end device harness tests for iOS and Android live in `apps/example/__tests__` and run via:
 
 ```sh
 bun run test:ios
 bun run test:android
 ```
+
+macOS native builds are verified via SwiftPM (`apps/example` currently includes iOS and Android harness targets).

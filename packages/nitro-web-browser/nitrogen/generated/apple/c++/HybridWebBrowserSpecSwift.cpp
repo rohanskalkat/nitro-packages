@@ -109,42 +109,8 @@ namespace margelo::nitro::webbrowser {
     return std::move(__result.value());
   }
 
-  swift::Optional<::NitroWebBrowser::NativeAppStateStatus> HybridWebBrowserSpecSwift::getCurrentAppState() {
-    auto __result = receiveSwiftResult<swift::Optional<::NitroWebBrowser::NativeAppStateStatus>>([&](const void* __onResult) {
-      return ::NitroWebBrowser::HybridWebBrowserSpec_cxx::getCurrentAppState(__onResult);
-    });
-    if (__result.hasError()) [[unlikely]] {
-      std::rethrow_exception(__result.error());
-    }
-    return std::move(__result.value());
-  }
-
-  ::NitroWebBrowser::ListenerSubscription HybridWebBrowserSpecSwift::addOnAppStateChangedListener(const Callback<void(::NitroWebBrowser::NativeAppStateStatus)>& listener) {
-    auto __result = ([&](const void* listener) {
-      return receiveSwiftResult<::NitroWebBrowser::ListenerSubscription>([&](const void* __onResult) {
-        return ::NitroWebBrowser::HybridWebBrowserSpec_cxx::addOnAppStateChangedListener(listener, __onResult);
-      });
-    })(std::addressof(listener));
-    if (__result.hasError()) [[unlikely]] {
-      std::rethrow_exception(__result.error());
-    }
-    return std::move(__result.value());
-  }
-
   bool HybridWebBrowserSpecSwift::isRedirectUrlRegistered(const swift::String& url) {
     auto __result = ::NitroWebBrowser::HybridWebBrowserSpec_cxx::isRedirectUrlRegistered(url);
-    if (__result.hasError()) [[unlikely]] {
-      std::rethrow_exception(__result.error());
-    }
-    return std::move(__result.value());
-  }
-
-  ::NitroWebBrowser::ListenerSubscription HybridWebBrowserSpecSwift::addOnRedirectUrlListener(const Callback<void(const ::NitroWebBrowser::NativeRedirectEvent&)>& listener) {
-    auto __result = ([&](const void* listener) {
-      return receiveSwiftResult<::NitroWebBrowser::ListenerSubscription>([&](const void* __onResult) {
-        return ::NitroWebBrowser::HybridWebBrowserSpec_cxx::addOnRedirectUrlListener(listener, __onResult);
-      });
-    })(std::addressof(listener));
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
@@ -162,10 +128,7 @@ namespace margelo::nitro::webbrowser {
       clazz.registerStaticHybridMethod("openAuthSessionAsync", &HybridWebBrowserSpecSwift::openAuthSessionAsync);
       clazz.registerStaticHybridMethod("dismissAuthSession", &HybridWebBrowserSpecSwift::dismissAuthSession);
       clazz.registerStaticHybridMethod("cancelPendingBrowserOpen", &HybridWebBrowserSpecSwift::cancelPendingBrowserOpen);
-      clazz.registerStaticHybridMethod("getCurrentAppState", &HybridWebBrowserSpecSwift::getCurrentAppState);
-      clazz.registerStaticHybridMethod("addOnAppStateChangedListener", &HybridWebBrowserSpecSwift::addOnAppStateChangedListener);
       clazz.registerStaticHybridMethod("isRedirectUrlRegistered", &HybridWebBrowserSpecSwift::isRedirectUrlRegistered);
-      clazz.registerStaticHybridMethod("addOnRedirectUrlListener", &HybridWebBrowserSpecSwift::addOnRedirectUrlListener);
     });
     return hybridClass;
   }
