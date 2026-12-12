@@ -120,6 +120,7 @@ export type AuthSessionOpenOptions = WebBrowserOpenOptions & {
    * Omitting this option preserves the normal authentication flow.
    * @platform android
    * @platform ios 17.4+
+   * @platform macos 14.4+
    */
   additionalHeaderFields?: Record<string, string>;
 
@@ -130,18 +131,20 @@ export type AuthSessionOpenOptions = WebBrowserOpenOptions & {
    *
    * @default false
    * @platform ios
+   * @platform macos
    */
   preferEphemeralSession?: boolean;
   /**
    * Whether to use HTTPS universal link callbacks instead of custom URL scheme callbacks.
    * Set this to `true` when your app has the Associated Domains entitlement configured for
-   * the redirect URL host and you want to use HTTPS callbacks on iOS 17.4+.
+   * the redirect URL host and you want to use HTTPS callbacks on iOS 17.4+ and macOS 14.4+.
    *
    * When `false` (the default), the legacy `callbackURLScheme` API is used, which works
    * without any entitlement configuration.
    *
    * @default false
-   * @platform ios
+   * @platform ios 17.4+
+   * @platform macos 14.4+
    */
   preferUniversalLinks?: boolean;
 };
@@ -180,14 +183,17 @@ export type WebBrowserCustomTabsResults = {
 export enum WebBrowserResultType {
   /**
    * @platform ios
+   * @platform macos
    */
   CANCEL = 'cancel',
   /**
    * @platform ios
+   * @platform macos
    */
   DISMISS = 'dismiss',
   /**
    * @platform android
+   * @platform macos
    */
   OPENED = 'opened',
   LOCKED = 'locked',

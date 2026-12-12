@@ -2,7 +2,7 @@
 
 System browser and web authentication sessions for NitroUI, ported from the native-relevant parts of `expo-web-browser`.
 
-The package opens an in-app browser for ordinary web content and a system authentication session for OAuth-style sign-in flows. It targets iOS 16+ and Android API 26+.
+The package opens an in-app or system browser for ordinary web content and a system authentication session for OAuth-style sign-in flows. It targets iOS 16+, macOS 13+, and Android API 26+.
 
 ## Installation
 
@@ -48,7 +48,7 @@ if (result.type === 'success') {
 }
 ```
 
-`maybeCompleteAuthSession()` is a web-oriented compatibility API. On native platforms it returns a failure result when there is no browser flow to complete. `dismissBrowser()` and `dismissAuthSession()` request programmatic dismissal where the platform supports it. Android Custom Tabs generally cannot be dismissed programmatically, so those operations can reject on Android.
+`maybeCompleteAuthSession()` is a web-oriented compatibility API. On native platforms it returns a failure result when there is no browser flow to complete. `dismissBrowser()` and `dismissAuthSession()` request programmatic dismissal where the platform supports it. Android Custom Tabs and macOS external browser windows cannot be dismissed programmatically, so `dismissBrowser()` rejects on Android and macOS (and `dismissAuthSession()` throws on Android).
 
 Android applications can use the Custom Tabs service lifecycle helpers when they need lower-level control:
 
@@ -111,6 +111,15 @@ See `apps/example/android/app/src/main/AndroidManifest.xml` for a complete worki
 
 Ordinary browser sessions and custom-scheme authentication sessions need no additional application setup. Universal-link authentication callbacks require the application's normal Associated Domains and universal-link configuration. Ephemeral authentication sessions are controlled with `preferEphemeralSession`; authentication headers require iOS 17.4 or later.
 
+## macOS setup
+
+- `openBrowserAsync` validates `http`/`https` URLs, opens them in the user's default browser via `NSWorkspace`, and resolves `{ type: 'opened' }` immediately. Browser chrome and presentation options are ignored on macOS, and `dismissBrowser()` rejects because external browser windows cannot be closed programmatically. This intentionally diverges from `expo-web-browser`'s experimental `WKWebView` window so desktop apps follow native macOS browser behavior.
+- `openAuthSessionAsync` and `dismissAuthSession()` use `ASWebAuthenticationSession`, which macOS delegates to the user's default browser when supported (or Safari otherwise).
+- Custom-scheme authentication callbacks require no `CFBundleURLTypes` entry in `Info.plist`. Universal-link callbacks (`preferUniversalLinks`) and authentication headers (`additionalHeaderFields`) require macOS 14.4 or later (and Associated Domains + code signing for universal links).
+- Multi-window and windowless/menu-bar apps are supported automatically: the session anchors to the active visible window or creates a temporary invisible anchor window when no standard window is open.
+- Non-cancellation `ASWebAuthenticationSessionError` errors reject the promise rather than resolving `{ type: 'cancel' }`.
+- Ad-hoc signed macOS development builds with non-Safari default browsers (such as Chrome) can show extra OS trust prompts or browser-specific cancellation quirks.
+
 ## Architecture
 
 The public TypeScript API preserves the shape of `expo-web-browser` while the implementation uses a Nitro `HybridObject` boundary.
@@ -126,9 +135,9 @@ NitroUI colors cross the native boundary in packed `0xRRGGBBAA` form. Platform d
 
 ## Authentication headers
 
-Custom authentication headers are supported on both platforms subject to platform rules:
+Custom authentication headers are supported across platforms subject to platform rules:
 
-- iOS requires iOS 17.4 or later.
+- iOS requires iOS 17.4 or later; macOS requires macOS 14.4 or later.
 - Android verifies HTTPS origins through Custom Tabs Digital Asset Links before opening a browser with headers.
 - Android verification can be cancelled by a newer authentication attempt and times out if the browser service does not respond.
 
@@ -136,7 +145,7 @@ A real public Digital Asset Links deployment is not required for the local test 
 
 ## Limitations
 
-- Android Custom Tabs cannot generally be closed programmatically. Auth-session cleanup handles that platform limitation internally; direct dismissal can reject.
+- Android Custom Tabs and macOS external browser windows cannot be closed programmatically. Android auth-session cleanup handles that platform limitation internally; direct `dismissBrowser()` calls reject on Android and macOS.
 - If the application process is destroyed while an authentication session is open, the original JavaScript promise is not resurrected after process death. Native state is scoped to the process and does not leak into a later process.
 - The package excludes Expo's web implementation, React Native runtime glue, Expo config plugins, and Expo-specific build scaffolding.
 - Upstream behavior is preserved where it is observable, but errors are Nitro rejections rather than Expo module exceptions, so exact native error formatting can differ.
@@ -146,7 +155,7 @@ A real public Digital Asset Links deployment is not required for the local test 
 - Upstream package: `expo-web-browser@58.1.0`
 - Upstream tag: `expo-web-browser@58.1.0`
 - Upstream revision: `328760b60ba9c0bb82eb75b6e492a7702b5b0338`
-- Target platforms: iOS 16+ and Android API 26+
+- Target platforms: iOS 16+, macOS 13+, and Android API 26+
 
 ## Testing
 
@@ -156,12 +165,14 @@ Host orchestration tests run with:
 bun test
 ```
 
-End-to-end device tests live in `apps/example/__tests__` and use the real native implementation. The example starts a controlled local redirect server on port 9876 during harness runs, avoiding third-party network dependencies. Run them with:
+End-to-end device tests for iOS and Android live in `apps/example/__tests__` and use the real native implementation. The example starts a controlled local redirect server on port 9876 during harness runs, avoiding third-party network dependencies. Run them with:
 
 ```sh
 bun run test:ios
 bun run test:android
 ```
+
+macOS facade behavior is covered in the host test suite (`bun test`), and macOS native builds are verified against SwiftPM; `apps/example` does not currently include a macOS harness target.
 
 Some platform cancellation paths require user interaction with the system browser and therefore cannot be fully automated inside an in-process harness. Android covers controlled redirect completion end-to-end; that auth flow is also the device-level ordinary browser launch coverage. Standalone ordinary-browser opening, repeated redirect completion, and user-driven cancellation remain host-test or manual-device coverage because Android Custom Tabs cannot be closed programmatically and Chrome can retain or throttle consecutive automatic navigations. iOS covers programmatic auth dismissal end-to-end; visual redirect completion for `ASWebAuthenticationSession` remains a manual device check because the system authentication browser does not reliably load the loopback test server in the in-process harness. On a fresh Android emulator, complete Chrome's first-run interstitial before running browser harness tests.
 

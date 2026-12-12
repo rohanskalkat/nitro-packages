@@ -1,5 +1,10 @@
+internal import Dispatch
 internal import Foundation
 internal import NitroModules
+
+#if os(macOS)
+  internal import AppKit
+#endif
 
 final class HybridWebBrowser: HybridWebBrowserSpec {
   private static var appStateListeners:
@@ -9,8 +14,11 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
 
   #if os(iOS)
     private static var currentWebBrowserSession: WebBrowserSession?
-    private static var currentAuthSession: WebAuthSession?
     private static var vcDidPresent = false
+  #endif
+
+  #if os(iOS) || os(macOS)
+    private static var currentAuthSession: WebAuthSession?
   #endif
 
   static func warmUpAsync(browserPackage: String?) throws -> any Promise<NativeServiceActionResult>
@@ -51,9 +59,15 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
         openBrowserOnMain(url: url, options: options, promise: promise)
       }
       return promise
+    #elseif os(macOS)
+      let promise: any Promise<NativeWebBrowserResult> = .pending()
+      DispatchQueue.main.async {
+        openBrowserOnMain(url: url, promise: promise)
+      }
+      return promise
     #else
       return .rejected(
-        with: RuntimeError("Browser sessions are supported only on iOS and Android."))
+        with: RuntimeError("Browser sessions are supported only on iOS, macOS, and Android."))
     #endif
   }
 
@@ -71,6 +85,11 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
         }
       }
       return promise
+    #elseif os(macOS)
+      return .rejected(
+        with: RuntimeError(
+          "Browser sessions on macOS open in the default browser and cannot be dismissed programmatically."
+        ))
     #else
       return .rejected(with: RuntimeError("There is no web browser to dismiss"))
     #endif
@@ -79,7 +98,7 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
   static func openAuthSessionAsync(
     authUrl: String, redirectUrl: String?, options: NativeWebBrowserOpenOptions?
   ) throws -> any Promise<NativeWebBrowserAuthSessionResult> {
-    #if os(iOS)
+    #if os(iOS) || os(macOS)
       let promise: any Promise<NativeWebBrowserAuthSessionResult> = .pending()
       DispatchQueue.main.async {
         openAuthSessionOnMain(
@@ -88,15 +107,17 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
       return promise
     #else
       return .rejected(
-        with: RuntimeError("Authentication sessions are supported only on iOS and Android."))
+        with: RuntimeError(
+          "Authentication sessions are supported only on iOS, macOS, and Android."))
     #endif
   }
 
   static func dismissAuthSession() throws {
-    #if os(iOS)
+    #if os(iOS) || os(macOS)
       DispatchQueue.main.async {
-        currentAuthSession?.dismiss()
+        let session = currentAuthSession
         currentAuthSession = nil
+        session?.dismiss()
       }
     #endif
   }
@@ -152,8 +173,7 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
         return
       }
 
-      guard let target = URL(string: url), target.scheme == "http" || target.scheme == "https"
-      else {
+      guard let target = validWebURL(url) else {
         promise.reject(error: RuntimeError("The provided URL is not valid."))
         return
       }
@@ -177,6 +197,50 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
       currentWebBrowserSession = session
       session.open()
     }
+  #elseif os(macOS)
+    private static func openBrowserOnMain(
+      url: String,
+      promise: any Promise<NativeWebBrowserResult>
+    ) {
+      guard let target = validWebURL(url) else {
+        promise.reject(error: RuntimeError("The provided URL is not valid."))
+        return
+      }
+
+      guard NSWorkspace.shared.urlForApplication(toOpen: target) != nil else {
+        promise.reject(
+          error: RuntimeError(
+            "The browser could not be opened: No application was found to open the URL."))
+        return
+      }
+
+      NSWorkspace.shared.open(target, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+        DispatchQueue.main.async {
+          if let error {
+            promise.reject(
+              error: RuntimeError(
+                "The browser could not be opened: \(error.localizedDescription)"))
+          } else {
+            promise.resolve(result: NativeWebBrowserResult(type: .opened))
+          }
+        }
+      }
+    }
+  #endif
+
+  #if os(iOS) || os(macOS)
+    private static func validWebURL(_ raw: String) -> URL? {
+      guard let url = URL(string: raw),
+        let scheme = url.scheme?.lowercased(),
+        scheme == "http" || scheme == "https",
+        let host = url.host(percentEncoded: false),
+        !host.isEmpty
+      else {
+        return nil
+      }
+      return url
+    }
+
     private static func openAuthSessionOnMain(
       authUrl: String,
       redirectUrl: String?,
@@ -187,44 +251,49 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
         promise.reject(error: RuntimeError("Another web browser is already open"))
         return
       }
-      guard let authTarget = URL(string: authUrl),
-        let authScheme = authTarget.scheme?.lowercased(),
-        authScheme == "http" || authScheme == "https"
-      else {
+      guard let authTarget = validWebURL(authUrl) else {
         promise.reject(error: RuntimeError("The provided URL is not valid."))
         return
       }
-      let redirectTarget = redirectUrl.flatMap { URL(string: $0) }
-      if redirectUrl != nil,
-        redirectTarget == nil || redirectTarget?.scheme?.isEmpty != false
-      {
-        promise.reject(error: RuntimeError("The provided URL is not valid."))
-        return
+      var redirectTarget: URL?
+      if let redirectUrl {
+        guard let parsed = URL(string: redirectUrl),
+          let scheme = parsed.scheme,
+          !scheme.isEmpty
+        else {
+          promise.reject(error: RuntimeError("The provided URL is not valid."))
+          return
+        }
+        redirectTarget = parsed
       }
 
-      var didSettle = false
+      weak var createdSession: WebAuthSession?
       do {
         let session = try WebAuthSession(
           authUrl: authTarget,
           redirectUrl: redirectTarget,
           options: options,
-          onFinish: { result in
-            guard !didSettle else {
-              return
+          onFinish: { outcome in
+            if let createdSession, currentAuthSession === createdSession {
+              currentAuthSession = nil
             }
-            didSettle = true
-            promise.resolve(result: result)
+            switch outcome {
+            case .success(let result):
+              promise.resolve(result: result)
+            case .failure(let error):
+              promise.reject(error: error)
+            }
           }
         )
-        currentAuthSession = session
+        createdSession = session
         guard session.open() else {
           promise.reject(error: RuntimeError("The authentication session could not be started."))
           return
         }
+        currentAuthSession = session
       } catch {
         promise.reject(error: error)
       }
     }
-
   #endif
 }
