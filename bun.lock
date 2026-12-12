@@ -50,8 +50,14 @@
       "version": "0.1.1",
       "dependencies": {
         "nitro-core": "catalog:",
+      },
+      "devDependencies": {
         "nitro-ui-core": "0.3.0",
         "nitro-ui-renderer": "0.3.0",
+      },
+      "peerDependencies": {
+        "nitro-ui-core": ">=0.3.0",
+        "nitro-ui-renderer": ">=0.3.0",
       },
     },
   },
