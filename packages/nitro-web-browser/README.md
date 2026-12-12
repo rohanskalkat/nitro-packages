@@ -6,16 +6,16 @@ The package opens an in-app or system browser for ordinary web content and a sys
 
 ## Installation
 
-Install the package in a NitroUI application:
+Install the package and its `nitro-compat` peer dependency in a NitroUI application:
 
 ```sh
-npm install nitro-web-browser
+npm install nitro-web-browser nitro-compat
 ```
 
 Or with Bun:
 
 ```sh
-bun add nitro-web-browser
+bun add nitro-web-browser nitro-compat
 ```
 
 After adding it, run the normal NitroUI preparation and native build commands for that application.
@@ -124,12 +124,10 @@ Ordinary browser sessions and custom-scheme authentication sessions need no addi
 
 The public TypeScript API preserves the shape of `expo-web-browser` while the implementation uses a Nitro `HybridObject` boundary.
 
-Android authentication depends on two small compatibility seams corresponding to the limited parts of React Native `Linking` and `AppState` used by upstream:
+Android authentication uses `AppState` and `Linking` from `nitro-compat`:
 
-- redirect events are emitted by the package-owned `BrowserRedirectActivity`
-- application lifecycle events are observed through NitroUI activity integration
-
-These seams are intentionally narrow and replaceable. A future first-class NitroUI linking or lifecycle API can replace them without changing the public browser API or rewriting the ported authentication orchestration.
+- `BrowserRedirectActivity` forwards completed OAuth redirect intents back to the host activity, where `nitro-compat` emits `Linking` `url` events
+- application lifecycle state (`AppState`) is observed through `nitro-compat` activity hooks
 
 NitroUI colors cross the native boundary in packed `0xRRGGBBAA` form. Platform differences that cannot be represented by a static Nitro method are exposed as rejections or no-op-compatible facade behavior rather than platform-specific exports.
 

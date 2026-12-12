@@ -12,19 +12,13 @@
 #include <NitroWebBrowser/private/JNativeWebBrowserCustomTabsResults.hpp>
 #include <NitroWebBrowser/private/JNativeWebBrowserResult.hpp>
 #include <NitroWebBrowser/private/JNativeWebBrowserAuthSessionResult.hpp>
-#include <NitroWebBrowser/private/JNativeAppStateStatus.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
-#include <NitroWebBrowser/private/JListenerSubscription.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroWebBrowser/private/JNativeWebBrowserOpenOptions.hpp>
-#include <NitroWebBrowser/private/JCallback_void_NativeAppStateStatus.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
-#include <NitroWebBrowser/private/JCallback_void_NativeRedirectEvent.hpp>
-#include <NitroWebBrowser/private/JNativeRedirectEvent.hpp>
 
 namespace margelo::nitro::webbrowser {
 
@@ -83,27 +77,9 @@ namespace margelo::nitro::webbrowser {
     return __result;
   }
 
-  jni::local_ref<JOptional<JNativeAppStateStatus>> JHybridWebBrowserSpec::getCurrentAppState() {
-    static const auto __method = JHybridWebBrowserSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JOptional<JNativeAppStateStatus>>()>("getCurrentAppState_cxx");
-    auto __result = __method(JHybridWebBrowserSpec::JavaPart::javaClassStatic());
-    return __result;
-  }
-
-  jni::local_ref<JListenerSubscription> JHybridWebBrowserSpec::addOnAppStateChangedListener(const jni::local_ref<JCallback<margelo::nitro::webbrowser::JCallback_void_NativeAppStateStatus::JavaPart>>& listener) {
-    static const auto __method = JHybridWebBrowserSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::webbrowser::JCallback_void_NativeAppStateStatus::JavaPart>> /* listener */)>("addOnAppStateChangedListener_cxx");
-    auto __result = __method(JHybridWebBrowserSpec::JavaPart::javaClassStatic(), listener);
-    return __result;
-  }
-
   jboolean JHybridWebBrowserSpec::isRedirectUrlRegistered(const jni::local_ref<jni::JString>& url) {
     static const auto __method = JHybridWebBrowserSpec::JavaPart::javaClassStatic()->getStaticMethod<jboolean(jni::alias_ref<jni::JString> /* url */)>("isRedirectUrlRegistered_cxx");
     auto __result = __method(JHybridWebBrowserSpec::JavaPart::javaClassStatic(), url);
-    return __result;
-  }
-
-  jni::local_ref<JListenerSubscription> JHybridWebBrowserSpec::addOnRedirectUrlListener(const jni::local_ref<JCallback<margelo::nitro::webbrowser::JCallback_void_NativeRedirectEvent::JavaPart>>& listener) {
-    static const auto __method = JHybridWebBrowserSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::webbrowser::JCallback_void_NativeRedirectEvent::JavaPart>> /* listener */)>("addOnRedirectUrlListener_cxx");
-    auto __result = __method(JHybridWebBrowserSpec::JavaPart::javaClassStatic(), listener);
     return __result;
   }
 
@@ -118,10 +94,7 @@ namespace margelo::nitro::webbrowser {
       clazz.registerStaticHybridMethod("openAuthSessionAsync", &JHybridWebBrowserSpec::openAuthSessionAsync);
       clazz.registerStaticHybridMethod("dismissAuthSession", &JHybridWebBrowserSpec::dismissAuthSession);
       clazz.registerStaticHybridMethod("cancelPendingBrowserOpen", &JHybridWebBrowserSpec::cancelPendingBrowserOpen);
-      clazz.registerStaticHybridMethod("getCurrentAppState", &JHybridWebBrowserSpec::getCurrentAppState);
-      clazz.registerStaticHybridMethod("addOnAppStateChangedListener", &JHybridWebBrowserSpec::addOnAppStateChangedListener);
       clazz.registerStaticHybridMethod("isRedirectUrlRegistered", &JHybridWebBrowserSpec::isRedirectUrlRegistered);
-      clazz.registerStaticHybridMethod("addOnRedirectUrlListener", &JHybridWebBrowserSpec::addOnRedirectUrlListener);
     });
     return hybridClass;
   }

@@ -31,10 +31,7 @@ public protocol HybridWebBrowserSpec_protocol: HybridWebBrowserSpec_base, Hybrid
   static func openAuthSessionAsync(authUrl: String, redirectUrl: String?, options: NativeWebBrowserOpenOptions?) throws -> any Promise<NativeWebBrowserAuthSessionResult>
   static func dismissAuthSession() throws -> Void
   static func cancelPendingBrowserOpen() throws -> any Promise<Void>
-  static func getCurrentAppState() throws -> NativeAppStateStatus?
-  static func addOnAppStateChangedListener(listener: any Callback<(/* state */ NativeAppStateStatus), Void>) throws -> ListenerSubscription
   static func isRedirectUrlRegistered(url: String) throws -> Bool
-  static func addOnRedirectUrlListener(listener: any Callback<(/* event */ NativeRedirectEvent), Void>) throws -> ListenerSubscription
 }
 
 public extension HybridWebBrowserSpec_protocol {

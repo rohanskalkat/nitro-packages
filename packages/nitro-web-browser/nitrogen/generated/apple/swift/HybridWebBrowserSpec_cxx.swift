@@ -7,7 +7,6 @@
 internal import NitroModules
 internal import CxxStdlib
 internal import NitroWebBrowserAppleCxx
-internal import NitroModulesAppleCxx
 
 /**
  * A class implementation that bridges HybridWebBrowserSpec over to C++.
@@ -221,48 +220,12 @@ public final class HybridWebBrowserSpec_cxx {
     }
   }
 
-  public class func getCurrentAppState(__onResult: UnsafeRawPointer) -> bridge.Result_void {
-    do {
-      let value = try HybridWebBrowser.getCurrentAppState()
-      withUnsafePointer(to: value) { pointer in
-        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
-      }
-      return bridge.Result_void.withValue()
-    } catch {
-      return bridge.Result_void.withError(error.toCpp())
-    }
-  }
-
-  public class func addOnAppStateChangedListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
-    do {
-      let value = try HybridWebBrowser.addOnAppStateChangedListener(listener: listener.load(as: margelo.nitro.webbrowser.swift_bridge.Callback_void___NitroWebBrowser__NativeAppStateStatus.self))
-      withUnsafePointer(to: value) { pointer in
-        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
-      }
-      return bridge.Result_void.withValue()
-    } catch {
-      return bridge.Result_void.withError(error.toCpp())
-    }
-  }
-
   public class func isRedirectUrlRegistered(url: String) -> bridge.Result_bool {
     do {
       let value = try HybridWebBrowser.isRedirectUrlRegistered(url: url)
       return bridge.Result_bool.withValue(value)
     } catch {
       return bridge.Result_bool.withError(error.toCpp())
-    }
-  }
-
-  public class func addOnRedirectUrlListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
-    do {
-      let value = try HybridWebBrowser.addOnRedirectUrlListener(listener: listener.load(as: margelo.nitro.webbrowser.swift_bridge.Callback_void___NitroWebBrowser__NativeRedirectEvent.self))
-      withUnsafePointer(to: value) { pointer in
-        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
-      }
-      return bridge.Result_void.withValue()
-    } catch {
-      return bridge.Result_void.withError(error.toCpp())
     }
   }
 }

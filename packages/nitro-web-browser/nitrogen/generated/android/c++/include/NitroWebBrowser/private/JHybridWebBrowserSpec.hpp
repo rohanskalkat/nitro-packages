@@ -18,19 +18,13 @@
 #include <NitroWebBrowser/private/JNativeWebBrowserCustomTabsResults.hpp>
 #include <NitroWebBrowser/private/JNativeWebBrowserResult.hpp>
 #include <NitroWebBrowser/private/JNativeWebBrowserAuthSessionResult.hpp>
-#include <NitroWebBrowser/private/JNativeAppStateStatus.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
-#include <NitroWebBrowser/private/JListenerSubscription.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroWebBrowser/private/JNativeWebBrowserOpenOptions.hpp>
-#include <NitroWebBrowser/private/JCallback_void_NativeAppStateStatus.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
-#include <NitroWebBrowser/private/JCallback_void_NativeRedirectEvent.hpp>
-#include <NitroWebBrowser/private/JNativeRedirectEvent.hpp>
 #include <NitroWebBrowser/private/JHybridWebBrowserSpec.hpp>
 
 namespace margelo::nitro::webbrowser {
@@ -94,10 +88,7 @@ namespace margelo::nitro::webbrowser {
     static jni::local_ref<JTypedPromise<jni::local_ref<JNativeWebBrowserAuthSessionResult>>> openAuthSessionAsync(const jni::local_ref<jni::JString>& authUrl, const jni::local_ref<JOptional<jni::JString>>& redirectUrl, const jni::local_ref<JOptional<JNativeWebBrowserOpenOptions>>& options);
     static void dismissAuthSession();
     static jni::local_ref<JTypedPromise<void>> cancelPendingBrowserOpen();
-    static jni::local_ref<JOptional<JNativeAppStateStatus>> getCurrentAppState();
-    static jni::local_ref<JListenerSubscription> addOnAppStateChangedListener(const jni::local_ref<JCallback<margelo::nitro::webbrowser::JCallback_void_NativeAppStateStatus::JavaPart>>& listener);
     static jboolean isRedirectUrlRegistered(const jni::local_ref<jni::JString>& url);
-    static jni::local_ref<JListenerSubscription> addOnRedirectUrlListener(const jni::local_ref<JCallback<margelo::nitro::webbrowser::JCallback_void_NativeRedirectEvent::JavaPart>>& listener);
 
   protected:
     const std::shared_ptr<const HybridClass>& getHybridClass() override {

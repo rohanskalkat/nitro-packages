@@ -13,13 +13,7 @@ target_include_directories(NitroWebBrowser PRIVATE
 )
 target_sources(NitroWebBrowser PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/NitroWebBrowserOnLoad.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_NativeAppStateStatus.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_NativeRedirectEvent.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridWebBrowserSpec.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JListenerSubscription.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeAppStateStatus.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeRedirectEvent.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeServiceActionResult.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeWebBrowserAuthSessionResult.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeWebBrowserAuthSessionResultType.cpp"

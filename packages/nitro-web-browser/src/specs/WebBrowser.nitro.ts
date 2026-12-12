@@ -1,5 +1,4 @@
 import { Android, iOS, type HybridObject } from 'nitro-core'
-import type { ListenerSubscription } from '../ListenerSubscription'
 
 export * from '#nitro/WebBrowser'
 
@@ -15,7 +14,6 @@ export type NativeWebBrowserPresentationStyle =
   | 'popover'
   | 'automatic'
 export type NativeWebBrowserDismissButtonStyle = 'done' | 'close' | 'cancel'
-export type NativeAppStateStatus = 'active' | 'background' | 'inactive' | 'unknown' | 'extension'
 
 export interface NativeWebBrowserOpenOptions {
   additionalHeaderFields?: Record<string, string>
@@ -57,11 +55,7 @@ export interface NativeServiceActionResult {
   servicePackage?: string
 }
 
-export interface NativeRedirectEvent {
-  url: string
-}
-
-/** Native browser and platform-event boundary used by the public TypeScript facade. */
+/** Native browser boundary used by the public TypeScript facade. */
 @Android({
   language: 'kotlin',
   implementation: { className: 'HybridWebBrowser' },
@@ -80,8 +74,5 @@ export declare class WebBrowser extends HybridObject {
   static openAuthSessionAsync(authUrl: string, redirectUrl?: string, options?: NativeWebBrowserOpenOptions): Promise<NativeWebBrowserAuthSessionResult>
   static dismissAuthSession(): void
   static cancelPendingBrowserOpen(): Promise<void>
-  static getCurrentAppState(): NativeAppStateStatus | undefined
-  static addOnAppStateChangedListener(listener: (state: NativeAppStateStatus) => void): ListenerSubscription
   static isRedirectUrlRegistered(url: string): boolean
-  static addOnRedirectUrlListener(listener: (event: NativeRedirectEvent) => void): ListenerSubscription
 }

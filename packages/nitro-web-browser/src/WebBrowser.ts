@@ -1,7 +1,6 @@
 import { Platform } from 'nitro-ui-core'
 import { processColor } from 'nitro-ui-renderer'
-import { AppState, type AppStateStatus } from './platform/AppState'
-import { Linking } from './platform/Linking'
+import { AppState, Linking, type AppStateStatus } from 'nitro-compat'
 import { NativeWebBrowser as NitroWebBrowser } from './native'
 import type {
   NativeServiceActionResult,

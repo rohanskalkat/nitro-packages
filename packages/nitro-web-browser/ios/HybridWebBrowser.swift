@@ -7,11 +7,6 @@ internal import NitroModules
 #endif
 
 final class HybridWebBrowser: HybridWebBrowserSpec {
-  private static var appStateListeners:
-    [Foundation.UUID: any Callback<(NativeAppStateStatus), Void>] = [:]
-  private static var redirectListeners:
-    [Foundation.UUID: any Callback<(NativeRedirectEvent), Void>] = [:]
-
   #if os(iOS)
     private static var currentWebBrowserSession: WebBrowserSession?
     private static var vcDidPresent = false
@@ -126,34 +121,8 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
     return .resolved()
   }
 
-  static func getCurrentAppState() throws -> NativeAppStateStatus? {
-    return nil
-  }
-
-  static func addOnAppStateChangedListener(listener: any Callback<(NativeAppStateStatus), Void>)
-    throws -> ListenerSubscription
-  {
-    let id = Foundation.UUID()
-    appStateListeners[id] = listener
-    return ListenerSubscription(
-      remove: .native {
-        appStateListeners.removeValue(forKey: id)
-      })
-  }
-
   static func isRedirectUrlRegistered(url: String) throws -> Bool {
     return true
-  }
-
-  static func addOnRedirectUrlListener(listener: any Callback<(NativeRedirectEvent), Void>) throws
-    -> ListenerSubscription
-  {
-    let id = Foundation.UUID()
-    redirectListeners[id] = listener
-    return ListenerSubscription(
-      remove: .native {
-        redirectListeners.removeValue(forKey: id)
-      })
   }
 
   #if os(iOS)

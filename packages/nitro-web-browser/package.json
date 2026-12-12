@@ -6,10 +6,12 @@
     "nitro-core": "catalog:"
   },
   "peerDependencies": {
+    "nitro-compat": ">=0.1.0",
     "nitro-ui-core": ">=0.3.0",
     "nitro-ui-renderer": ">=0.3.0"
   },
   "devDependencies": {
+    "nitro-compat": "workspace:*",
     "nitro-ui-core": "0.6.1",
     "nitro-ui-renderer": "0.6.1"
   },
@@ -33,10 +35,5 @@
   },
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
-  },
-  "nitroUI": {
-    "android": {
-      "activityInitializer": "com.margelo.nitro.webbrowser.WebBrowserActivityInitializer"
-    }
   }
 }

@@ -52,10 +52,12 @@
         "nitro-core": "catalog:",
       },
       "devDependencies": {
+        "nitro-compat": "workspace:*",
         "nitro-ui-core": "0.6.1",
         "nitro-ui-renderer": "0.6.1",
       },
       "peerDependencies": {
+        "nitro-compat": ">=0.1.0",
         "nitro-ui-core": ">=0.3.0",
         "nitro-ui-renderer": ">=0.3.0",
       },
