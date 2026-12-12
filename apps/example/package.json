@@ -13,13 +13,14 @@
     "open:android": "open -a \"Android Studio\" android"
   },
   "dependencies": {
-    "nitro-ui-core": "0.3.0",
-    "nitro-ui-renderer": "0.3.0",
-    "nitro-ui-navigation": "0.3.0",
-    "nitro-ui-glass": "0.3.0",
+    "nitro-compat": "workspace:*",
     "nitro-ui-cli": "0.3.0",
-    "react": "19.3.0",
-    "nitro-web-browser": "workspace:*"
+    "nitro-ui-core": "0.3.0",
+    "nitro-ui-glass": "0.3.0",
+    "nitro-ui-navigation": "0.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "nitro-web-browser": "workspace:*",
+    "react": "19.3.0"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

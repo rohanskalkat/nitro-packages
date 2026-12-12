@@ -1,71 +1,304 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
+  coolDownAsync,
   dismissAuthSession,
   dismissBrowser,
   getCustomTabsSupportingBrowsersAsync,
-  coolDownAsync,
   mayInitWithUrlAsync,
   openAuthSessionAsync,
   openBrowserAsync,
   warmUpAsync,
 } from 'nitro-web-browser'
+import { AppState, Linking } from 'nitro-compat'
 import { Platform } from 'nitro-ui-core'
-import { createBottomTabNavigator, NavigationContainer } from 'nitro-ui-navigation'
-import { Image, ScrollView, ScrollViewContent, TapGestureRecognizer, Text, TextInput, useColorScheme, useSafeAreaInsets, View } from 'nitro-ui-renderer'
-import exploreIcon from './assets/icons/explore.svg'
-import homeIcon from './assets/icons/home.svg'
+import { LiquidGlassContainerView, LiquidGlassView, isLiquidGlassSupported } from 'nitro-ui-glass'
+import { createStackNavigator, NavigationContainer, useNavigation } from 'nitro-ui-navigation'
+import type { StackNavigationProp } from 'nitro-ui-navigation'
+import {
+  Application,
+  Image,
+  ScrollView,
+  ScrollViewContent,
+  TapGestureRecognizer,
+  Text,
+  TextInput,
+  useColorScheme,
+  useKeyboardInset,
+  useSafeAreaInsets,
+  View,
+} from 'nitro-ui-renderer'
 import logo from './assets/logo.svg'
 
-const Tab = createBottomTabNavigator()
-function HomeScreen() {
-  const colorScheme = useColorScheme()
-  return (
-    <View layout={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-      <Image image={logo} layout={{ width: 176, height: 80, marginBottom: 16 }} />
-      <Text fontSize={28} color={colorScheme === 'dark' ? 'white' : 'black'}>NitroUI</Text>
-      <Text color={0x666666ff} layout={{ marginTop: 8 }}>Edit src/App.tsx to get started.</Text>
-    </View>
-  )
+type RootStackParamList = {
+  Packages: undefined
+  Compat: undefined
+  WebBrowser: undefined
 }
 
-type BrowserAction = () => Promise<void> | void
+type RootNavigationProp = StackNavigationProp<RootStackParamList>
 
-function ActionButton({ label, onPress }: { label: string; onPress: BrowserAction }) {
-  const colorScheme = useColorScheme()
+interface PackageCatalogItem {
+  id: 'nitro-compat' | 'nitro-web-browser'
+  route: 'Compat' | 'WebBrowser'
+  title: string
+  subtitle: string
+  badges: readonly string[]
+  accentLight: number
+  accentDark: number
+}
+
+const PACKAGES: readonly PackageCatalogItem[] = [
+  {
+    id: 'nitro-compat',
+    route: 'Compat',
+    title: 'Compatibility Primitives',
+    subtitle: 'AppState lifecycle events, memory pressure notifications, deep linking, and system settings.',
+    badges: ['AppState', 'Linking', 'Open Settings'],
+    accentLight: 0x007affff,
+    accentDark: 0x0a84ffff,
+  },
+  {
+    id: 'nitro-web-browser',
+    route: 'WebBrowser',
+    title: 'System Browser & Auth',
+    subtitle: 'In-app SFSafariViewController / Custom Tabs sessions and OAuth web authentication flows.',
+    badges: ['Browser', 'AuthSession', 'Custom Tabs'],
+    accentLight: 0x6750a4ff,
+    accentDark: 0xd0bcffff,
+  },
+]
+
+const Stack = createStackNavigator<RootStackParamList>()
+
+interface ThemePalette {
+  useLiquidGlass: boolean
+  canvas: number
+  card: number
+  cardBorder: number
+  tonalSurface: number
+  onTonalSurface: number
+  primary: number
+  onPrimary: number
+  badgeBg: number
+  badgeText: number
+  text: number
+  textSecondary: number
+  inputBg: number
+  inputBorder: number
+}
+
+function useThemePalette(): ThemePalette {
+  const dark = useColorScheme() === 'dark'
+  if (Platform.OS === 'ios') {
+    return {
+      useLiquidGlass: isLiquidGlassSupported,
+      canvas: dark ? 0x000000ff : 0xf2f2f7ff,
+      card: dark ? 0x1c1c1eff : 0xffffffff,
+      cardBorder: dark ? 0x38383aff : 0xd1d1d6ff,
+      tonalSurface: dark ? 0x2c2c2eff : 0xe5e5eaff,
+      onTonalSurface: dark ? 0xffffffff : 0x1c1c1eff,
+      primary: dark ? 0x0a84ffff : 0x007affff,
+      onPrimary: 0xffffffff,
+      badgeBg: dark ? 0x0a84ff2e : 0x007aff1a,
+      badgeText: dark ? 0x64b5ffff : 0x005ec4ff,
+      text: dark ? 0xffffffff : 0x000000ff,
+      textSecondary: dark ? 0x98989fff : 0x6e6e73ff,
+      inputBg: dark ? 0x1c1c1eff : 0xffffffff,
+      inputBorder: dark ? 0x3a3a3cff : 0xc7c7ccff,
+    }
+  }
+  return {
+    useLiquidGlass: false,
+    canvas: dark ? 0x141218ff : 0xfef7ffff,
+    card: dark ? 0x211f26ff : 0xf3edf7ff,
+    cardBorder: dark ? 0x49454fff : 0xcac4d0ff,
+    tonalSurface: dark ? 0x4a4458ff : 0xe8def8ff,
+    onTonalSurface: dark ? 0xe8def8ff : 0x1d192bff,
+    primary: dark ? 0xd0bcffff : 0x6750a4ff,
+    onPrimary: dark ? 0x381e72ff : 0xffffffff,
+    badgeBg: dark ? 0x4f378bff : 0xeaddffff,
+    badgeText: dark ? 0xeaddffff : 0x21005dff,
+    text: dark ? 0xe6e0e9ff : 0x1d1b20ff,
+    textSecondary: dark ? 0xcac4d0ff : 0x49454fff,
+    // HybridTextInput renders black text, so keep the input background light in dark mode.
+    inputBg: 0xffffffff,
+    inputBorder: dark ? 0x938f99ff : 0x79747eff,
+  }
+}
+
+function useTapGestures(onPress: () => Promise<void> | void): TapGestureRecognizer[] {
   const latestOnPress = useRef(onPress)
   latestOnPress.current = onPress
-  const gestures = useMemo(() => {
-    const gesture = new TapGestureRecognizer()
-    gesture.onTap = () => {
+  const gesture = useMemo(() => {
+    const recognizer = new TapGestureRecognizer()
+    recognizer.onTap = () => {
       void latestOnPress.current()
     }
-    return [gesture]
+    return recognizer
   }, [])
-  return (
-    <View
-      gestureRecognizers={gestures}
-      style={{
-        background: colorScheme === 'dark' ? 0x0a84ffff : 0x007affff,
-        cornerRadius: 10,
-      }}
-      layout={{ paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center' }}
-    >
-      <Text color={0xffffffff} fontSize={15} fontWeight="semibold">{label}</Text>
-    </View>
-  )
+  useEffect(() => {
+    return () => {
+      gesture.dispose()
+    }
+  }, [gesture])
+  return useMemo(() => [gesture], [gesture])
+}
+
+function useStatusRunner(initialStatus = 'Ready') {
+  const [status, setStatus] = useState(initialStatus)
+  const inFlightRef = useRef(false)
+  const runAction = useCallback((name: string, action: () => Promise<unknown>) => {
+    return async () => {
+      if (inFlightRef.current) return
+      inFlightRef.current = true
+      setStatus(`${name}: running`)
+      try {
+        const result = await action()
+        setStatus(result === undefined ? `${name}: ok` : `${name}: ${JSON.stringify(result)}`)
+      } catch (error) {
+        setStatus(`${name}: ${error instanceof Error ? error.message : String(error)}`)
+      } finally {
+        inFlightRef.current = false
+      }
+    }
+  }, [])
+  return { status, runAction }
 }
 
 function sleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds))
 }
 
-function Section({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
-  const colorScheme = useColorScheme()
+function CardContent({
+  children,
+  gestures,
+  interactive,
+}: {
+  children: ReactNode
+  gestures?: TapGestureRecognizer[]
+  interactive: boolean
+}) {
+  const theme = useThemePalette()
+  const cardLayout = { padding: 16, gap: 10 }
+
+  if (theme.useLiquidGlass) {
+    return (
+      <LiquidGlassView
+        effect="regular"
+        interactive={interactive}
+        gestureRecognizers={gestures}
+        style={{ cornerRadius: 20, cornerCurve: 'continuous' }}
+        layout={cardLayout}
+      >
+        {children}
+      </LiquidGlassView>
+    )
+  }
+
   return (
-    <View layout={{ gap: 8 }}>
-      <Text fontSize={18} fontWeight="semibold" color={colorScheme === 'dark' ? 'white' : 'black'}>{title}</Text>
-      <Text fontSize={13} color={0x666666ff}>{description}</Text>
+    <View
+      gestureRecognizers={gestures}
+      style={{
+        background: theme.card,
+        borderColor: theme.cardBorder,
+        cornerRadius: 20,
+        cornerCurve: 'continuous',
+        boxShadow: Platform.OS === 'android' && Application.supportsShadows
+          ? [{ offsetX: 0, offsetY: 2, blurRadius: 8, color: 0x00000018 }]
+          : undefined,
+      }}
+      layout={{ ...cardLayout, borderWidth: 1 }}
+    >
       {children}
+    </View>
+  )
+}
+
+function PressableCard({
+  children,
+  onPress,
+}: {
+  children: ReactNode
+  onPress: () => Promise<void> | void
+}) {
+  const gestures = useTapGestures(onPress)
+  return (
+    <CardContent interactive gestures={gestures}>
+      {children}
+    </CardContent>
+  )
+}
+
+function SurfaceCard({
+  children,
+  onPress,
+}: {
+  children: ReactNode
+  onPress?: () => Promise<void> | void
+}) {
+  if (onPress !== undefined) {
+    return <PressableCard onPress={onPress}>{children}</PressableCard>
+  }
+  return <CardContent interactive={false}>{children}</CardContent>
+}
+
+function SurfaceGroup({ children, gap = 12 }: { children: ReactNode; gap?: number }) {
+  const theme = useThemePalette()
+  if (theme.useLiquidGlass) {
+    return (
+      <LiquidGlassContainerView spacing={gap} layout={{ gap }}>
+        {children}
+      </LiquidGlassContainerView>
+    )
+  }
+  return <View layout={{ gap }}>{children}</View>
+}
+
+function ActionButton({
+  label,
+  variant = 'primary',
+  onPress,
+}: {
+  label: string
+  variant?: 'primary' | 'tonal'
+  onPress: () => Promise<void> | void
+}) {
+  const theme = useThemePalette()
+  const gestures = useTapGestures(onPress)
+  const background = variant === 'primary' ? theme.primary : theme.tonalSurface
+  const labelColor = variant === 'primary' ? theme.onPrimary : theme.onTonalSurface
+
+  return (
+    <View
+      gestureRecognizers={gestures}
+      style={{
+        background,
+        cornerRadius: 999,
+        cornerCurve: 'continuous',
+      }}
+      layout={{ paddingVertical: 11, paddingHorizontal: 16, alignItems: 'center' }}
+    >
+      <Text color={labelColor} fontSize={14} fontWeight="semibold">
+        {label}
+      </Text>
+    </View>
+  )
+}
+
+function Chip({ label }: { label: string }) {
+  const theme = useThemePalette()
+  return (
+    <View
+      style={{
+        background: theme.badgeBg,
+        cornerRadius: 999,
+        cornerCurve: 'continuous',
+      }}
+      layout={{ paddingVertical: 4, paddingHorizontal: 10 }}
+    >
+      <Text color={theme.badgeText} fontSize={12} fontWeight="medium">
+        {label}
+      </Text>
     </View>
   )
 }
@@ -74,135 +307,388 @@ function ButtonRow({ children }: { children: ReactNode }) {
   return <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>
 }
 
-function Field({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  const colorScheme = useColorScheme()
+function Field({
+  label,
+  defaultValue,
+  onChange,
+}: {
+  label: string
+  defaultValue: string
+  onChange: (value: string) => void
+}) {
+  const theme = useThemePalette()
   return (
     <View layout={{ gap: 6 }}>
-      <Text color={0x666666ff} fontSize={13}>{label}</Text>
+      <Text color={theme.textSecondary} fontSize={13} fontWeight="medium">
+        {label}
+      </Text>
       <TextInput
-        defaultValue={value}
+        defaultValue={defaultValue}
         onTextChanged={(change) => onChange(change.text)}
         style={{
-          background: colorScheme === 'dark' ? 0x1c1c1eff : 0xffffffff,
-          borderColor: 0x8e8e93ff,
-          cornerRadius: 8,
+          background: theme.inputBg,
+          borderColor: theme.inputBorder,
+          cornerRadius: 12,
+          cornerCurve: 'continuous',
         }}
-        layout={{ borderWidth: 1, paddingHorizontal: 10 }}
+        layout={{ borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10 }}
       />
     </View>
   )
 }
 
-function ExploreScreen() {
-  const colorScheme = useColorScheme()
+function KeyValueRow({ label, value }: { label: string; value: string }) {
+  const theme = useThemePalette()
+  return (
+    <View layout={{ gap: 2 }}>
+      <Text fontSize={12} fontWeight="medium" color={theme.textSecondary}>
+        {label}
+      </Text>
+      <Text fontSize={14} color={theme.text}>
+        {value}
+      </Text>
+    </View>
+  )
+}
+
+function ScreenContainer({ children }: { children: ReactNode }) {
+  const theme = useThemePalette()
   const insets = useSafeAreaInsets()
-  const [browserUrl, setBrowserUrl] = useState('https://nitro-ui.com')
-  const [authUrl, setAuthUrl] = useState('https://example.com')
-  const [redirectUrl, setRedirectUrl] = useState('nitroexample://auth')
-  const [status, setStatus] = useState('Ready')
-
-  const run = useCallback((name: string, action: () => Promise<unknown>) => {
-    return async () => {
-      setStatus(`${name}: running`)
-      try {
-        const result = await action()
-        setStatus(`${name}: ${JSON.stringify(result)}`)
-      } catch (error) {
-        setStatus(`${name}: ${error instanceof Error ? error.message : String(error)}`)
-      }
-    }
-  }, [])
-
-  const openThenDismissBrowser = useCallback(async () => {
-    const open = openBrowserAsync(browserUrl)
-    await sleep(1500)
-    const dismissal = await dismissBrowser()
-    return { open: await open, dismissal }
-  }, [browserUrl])
-
-  const openThenDismissAuth = useCallback(async () => {
-    const open = openAuthSessionAsync(authUrl, redirectUrl, { preferEphemeralSession: true })
-    await sleep(1500)
-    dismissAuthSession()
-    return open
-  }, [authUrl, redirectUrl])
+  const keyboardInset = useKeyboardInset()
+  const useAutomaticInsets = Platform.OS === 'ios'
+  const baseBottomPadding = useAutomaticInsets ? 24 : insets.bottom + 24
 
   return (
-    <ScrollView layout={{ flex: 1 }} contentInsetAdjustmentBehavior="never">
+    <ScrollView
+      style={{ background: theme.canvas }}
+      layout={{ flex: 1 }}
+      contentInsetAdjustmentBehavior={useAutomaticInsets ? 'automatic' : 'never'}
+    >
       <ScrollViewContent>
-        <View layout={{ paddingTop: insets.top + 20, paddingHorizontal: 20, paddingBottom: insets.bottom + 96, gap: 18 }}>
-          <View layout={{ gap: 4 }}>
-            <Text fontSize={24} fontWeight="bold" color={colorScheme === 'dark' ? 'white' : 'black'}>Web Browser</Text>
-            <Text fontSize={13} color={0x666666ff}>Platform: {Platform.OS}</Text>
-          </View>
-
-          <View
-            style={{ background: colorScheme === 'dark' ? 0x1c1c1eff : 0xf2f2f7ff, cornerRadius: 10 }}
-            layout={{ padding: 12 }}
-          >
-            <Text color={colorScheme === 'dark' ? 'white' : 'black'} fontSize={13}>{status}</Text>
-          </View>
-
-          <Section
-            title="Browser session"
-            description="Open the URL and close the system browser yourself to test user cancellation. On iOS, the auto-dismiss flow verifies programmatic dismissal even though Safari covers this screen while it is open. Android cannot programmatically dismiss a Custom Tab."
-          >
-            <Field label="Browser URL" value={browserUrl} onChange={setBrowserUrl} />
-            <ButtonRow>
-              <ActionButton label="Open browser" onPress={run('openBrowser', () => openBrowserAsync(browserUrl))} />
-              {Platform.OS === 'ios' && (
-                <ActionButton label="Open + auto-dismiss" onPress={run('openThenDismissBrowser', openThenDismissBrowser)} />
-              )}
-            </ButtonRow>
-          </Section>
-
-          {Platform.OS === 'android' && (
-            <Section
-              title="Custom Tabs service"
-              description="These controls do not open visible UI. Warm up binds to and prewarms the selected browser service, preload hints the likely URL, and cool down unbinds the service. List browsers reports installed browser packages capable of Custom Tabs; it is not a list of open browser windows."
-            >
-              <ButtonRow>
-                <ActionButton label="Warm up service" onPress={run('warmUp', () => warmUpAsync())} />
-                <ActionButton label="Preload URL" onPress={run('mayInitWithUrl', () => mayInitWithUrlAsync(browserUrl))} />
-                <ActionButton label="Cool down" onPress={run('coolDown', () => coolDownAsync())} />
-                <ActionButton label="List browser packages" onPress={run('browserPackages', () => getCustomTabsSupportingBrowsersAsync())} />
-              </ButtonRow>
-            </Section>
-          )}
-
-          <Section
-            title="Authentication session"
-            description="Open an auth URL and close it yourself to test cancellation, or use a redirecting auth URL to test completion. On iOS, the auto-dismiss flow uses an ephemeral session so the system consent prompt does not block automation. Programmatic auth dismissal is not available on Android."
-          >
-            <Field label="Auth URL" value={authUrl} onChange={setAuthUrl} />
-            <Field label="Redirect URL" value={redirectUrl} onChange={setRedirectUrl} />
-            <ButtonRow>
-              <ActionButton label="Open auth session" onPress={run('openAuthSession', () => openAuthSessionAsync(authUrl, redirectUrl))} />
-              {Platform.OS === 'ios' && (
-                <ActionButton label="Open ephemeral + auto-dismiss" onPress={run('openThenDismissAuth', openThenDismissAuth)} />
-              )}
-            </ButtonRow>
-          </Section>
-
-          <Section
-            title="Platform behavior"
-            description={Platform.OS === 'android'
-              ? 'On Android, openBrowserAsync resolves as opened after the Custom Tab launches. dismissBrowser is unsupported because Custom Tabs cannot be closed programmatically. maybeCompleteAuthSession is only implemented for web.'
-              : 'On iOS, user-closing Safari resolves as cancel and programmatic dismissal resolves as dismiss. Custom Tabs service APIs are Android-only compatibility no-ops. maybeCompleteAuthSession is only implemented for web.'}
-          />
+        <View
+          layout={{
+            paddingTop: 16,
+            paddingHorizontal: 16,
+            paddingBottom: Math.max(baseBottomPadding, keyboardInset + 16),
+            gap: 16,
+          }}
+        >
+          {children}
         </View>
       </ScrollViewContent>
     </ScrollView>
   )
 }
 
+function PackagesScreen() {
+  const theme = useThemePalette()
+  const navigation = useNavigation<RootNavigationProp>()
+  const dark = useColorScheme() === 'dark'
+
+  return (
+    <ScreenContainer>
+      <SurfaceCard>
+        <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Image image={logo} resizeMode="contain" layout={{ width: 64, height: 32 }} />
+          <View layout={{ flex: 1, gap: 2 }}>
+            <Text fontSize={20} fontWeight="bold" color={theme.text}>
+              Nitro Packages
+            </Text>
+            <Text fontSize={13} color={theme.textSecondary}>
+              {`Select a package to test native capabilities (${Platform.OS})`}
+            </Text>
+          </View>
+        </View>
+      </SurfaceCard>
+
+      <SurfaceGroup>
+        {PACKAGES.map((pkg) => (
+          <SurfaceCard key={pkg.id} onPress={() => navigation.navigate(pkg.route)}>
+            <View layout={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View layout={{ gap: 2, flex: 1 }}>
+                <Text
+                  fontSize={13}
+                  fontWeight="semibold"
+                  color={dark ? pkg.accentDark : pkg.accentLight}
+                >
+                  {pkg.id}
+                </Text>
+                <Text fontSize={18} fontWeight="bold" color={theme.text}>
+                  {pkg.title}
+                </Text>
+              </View>
+              <Text fontSize={22} fontWeight="semibold" color={theme.textSecondary}>
+                {'›'}
+              </Text>
+            </View>
+            <Text fontSize={14} color={theme.textSecondary}>
+              {pkg.subtitle}
+            </Text>
+            <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {pkg.badges.map((badge) => (
+                <Chip key={badge} label={badge} />
+              ))}
+            </View>
+          </SurfaceCard>
+        ))}
+      </SurfaceGroup>
+    </ScreenContainer>
+  )
+}
+
+function CompatScreen() {
+  const theme = useThemePalette()
+  const [appState, setAppState] = useState<string | null>(AppState.currentState)
+  const [stateEvents, setStateEvents] = useState<string[]>([])
+  const [memoryWarnings, setMemoryWarnings] = useState<number>(0)
+  const [initialUrl, setInitialUrl] = useState<string>('loading')
+  const [links, setLinks] = useState<string[]>([])
+  const [canOpenResults, setCanOpenResults] = useState<string>('loading')
+  const { status: actionStatus, runAction } = useStatusRunner()
+
+  const refreshQueries = useCallback(async () => {
+    const [initial, httpsResult, upperHttpsResult, unknownResult] = await Promise.all([
+      Linking.getInitialURL(),
+      Linking.canOpenURL('https://example.com'),
+      Linking.canOpenURL('HTTPS://example.com'),
+      Linking.canOpenURL('definitely-not-a-real-scheme-xyz://'),
+    ])
+    setInitialUrl(initial ?? 'null')
+    setCanOpenResults(
+      `https=${String(httpsResult)} | HTTPS=${String(upperHttpsResult)} | unknown=${String(unknownResult)}`,
+    )
+  }, [])
+
+  useEffect(() => {
+    const stateSub = AppState.addEventListener('change', (state) => {
+      setAppState(state)
+      setStateEvents((prev) => [...prev.slice(-9), state])
+    })
+    const memorySub = AppState.addEventListener('memoryWarning', () => {
+      setMemoryWarnings((count) => count + 1)
+    })
+    const linkSub = Linking.addEventListener('url', ({ url }) => {
+      setLinks((prev) => [...prev.slice(-5), url])
+    })
+    refreshQueries().catch((error: unknown) => {
+      setCanOpenResults(error instanceof Error ? error.message : String(error))
+    })
+    return () => {
+      stateSub.remove()
+      memorySub.remove()
+      linkSub.remove()
+    }
+  }, [refreshQueries])
+
+  return (
+    <ScreenContainer>
+      <SurfaceGroup>
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+            AppState
+          </Text>
+          <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip label={`isAvailable: ${String(AppState.isAvailable)}`} />
+            <Chip label={`currentState: ${appState ?? 'null'}`} />
+          </View>
+          <KeyValueRow label="state events" value={stateEvents.join(' -> ') || 'none'} />
+          <KeyValueRow label="memory warnings" value={String(memoryWarnings)} />
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+            Linking
+          </Text>
+          <KeyValueRow label="initialURL" value={initialUrl} />
+          <KeyValueRow label="canOpenURL" value={canOpenResults} />
+          <KeyValueRow label="link events" value={links.join(' | ') || 'none'} />
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+            Actions
+          </Text>
+          <Text fontSize={13} color={theme.textSecondary}>
+            {actionStatus}
+          </Text>
+          <ButtonRow>
+            <ActionButton
+              label="Open https://example.com"
+              onPress={runAction('openURL', () => Linking.openURL('https://example.com'))}
+            />
+            <ActionButton
+              label="Open Settings"
+              variant="tonal"
+              onPress={runAction('openSettings', () => Linking.openSettings())}
+            />
+            <ActionButton
+              label="Refresh queries"
+              variant="tonal"
+              onPress={runAction('refresh', refreshQueries)}
+            />
+          </ButtonRow>
+        </SurfaceCard>
+      </SurfaceGroup>
+    </ScreenContainer>
+  )
+}
+
+function WebBrowserScreen() {
+  const theme = useThemePalette()
+  const [browserUrl, setBrowserUrl] = useState('https://nitro-ui.com')
+  const [authUrl, setAuthUrl] = useState('https://example.com')
+  const [redirectUrl, setRedirectUrl] = useState('nitroexample://auth')
+  const { status, runAction } = useStatusRunner()
+
+  const openThenDismissBrowser = useCallback(async () => {
+    let settled = false
+    const open = openBrowserAsync(browserUrl).finally(() => {
+      settled = true
+    })
+    void open.catch(() => {})
+    await sleep(1500)
+    if (settled) return await open
+    const dismissal = await dismissBrowser()
+    return { open: await open, dismissal }
+  }, [browserUrl])
+
+  const openThenDismissAuth = useCallback(async () => {
+    let settled = false
+    const open = openAuthSessionAsync(authUrl, redirectUrl, { preferEphemeralSession: true }).finally(
+      () => {
+        settled = true
+      },
+    )
+    void open.catch(() => {})
+    await sleep(1500)
+    if (settled) return await open
+    dismissAuthSession()
+    return await open
+  }, [authUrl, redirectUrl])
+
+  return (
+    <ScreenContainer>
+      <SurfaceGroup>
+        <SurfaceCard>
+          <Text fontSize={12} fontWeight="medium" color={theme.textSecondary}>
+            Status
+          </Text>
+          <Text color={theme.text} fontSize={13}>
+            {status}
+          </Text>
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+            Browser session
+          </Text>
+          <Text fontSize={13} color={theme.textSecondary}>
+            Open the URL and close the system browser yourself to test cancellation. On iOS, auto-dismiss verifies programmatic dismissal.
+          </Text>
+          <Field label="Browser URL" defaultValue={browserUrl} onChange={setBrowserUrl} />
+          <ButtonRow>
+            <ActionButton
+              label="Open browser"
+              onPress={runAction('openBrowser', () => openBrowserAsync(browserUrl))}
+            />
+            {Platform.OS === 'ios' && (
+              <ActionButton
+                label="Open + auto-dismiss"
+                variant="tonal"
+                onPress={runAction('openThenDismissBrowser', openThenDismissBrowser)}
+              />
+            )}
+          </ButtonRow>
+        </SurfaceCard>
+
+        {Platform.OS === 'android' && (
+          <SurfaceCard>
+            <Text fontSize={17} fontWeight="bold" color={theme.text}>
+              Custom Tabs service
+            </Text>
+            <Text fontSize={13} color={theme.textSecondary}>
+              Prewarm browser services, hint likely URLs, or list packages supporting Custom Tabs.
+            </Text>
+            <ButtonRow>
+              <ActionButton label="Warm up" onPress={runAction('warmUp', () => warmUpAsync())} />
+              <ActionButton
+                label="Preload URL"
+                variant="tonal"
+                onPress={runAction('mayInitWithUrl', () => mayInitWithUrlAsync(browserUrl))}
+              />
+              <ActionButton
+                label="Cool down"
+                variant="tonal"
+                onPress={runAction('coolDown', () => coolDownAsync())}
+              />
+              <ActionButton
+                label="List browsers"
+                variant="tonal"
+                onPress={runAction('browserPackages', () => getCustomTabsSupportingBrowsersAsync())}
+              />
+            </ButtonRow>
+          </SurfaceCard>
+        )}
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+            Authentication session
+          </Text>
+          <Text fontSize={13} color={theme.textSecondary}>
+            Open an auth URL and close it yourself, or test redirect completion using the redirect scheme.
+          </Text>
+          <Field label="Auth URL" defaultValue={authUrl} onChange={setAuthUrl} />
+          <Field label="Redirect URL" defaultValue={redirectUrl} onChange={setRedirectUrl} />
+          <ButtonRow>
+            <ActionButton
+              label="Open auth session"
+              onPress={runAction('openAuthSession', () => openAuthSessionAsync(authUrl, redirectUrl))}
+            />
+            {Platform.OS === 'ios' && (
+              <ActionButton
+                label="Open ephemeral + auto-dismiss"
+                variant="tonal"
+                onPress={runAction('openThenDismissAuth', openThenDismissAuth)}
+              />
+            )}
+          </ButtonRow>
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+            Platform behavior
+          </Text>
+          <Text fontSize={13} color={theme.textSecondary}>
+            {Platform.OS === 'android'
+              ? 'On Android, openBrowserAsync resolves as opened after the Custom Tab launches. dismissBrowser is unsupported because Custom Tabs cannot be closed programmatically.'
+              : 'On iOS, user-closing Safari resolves as cancel and programmatic dismissal resolves as dismiss. Custom Tabs service APIs are Android-only compatibility no-ops.'}
+          </Text>
+        </SurfaceCard>
+      </SurfaceGroup>
+    </ScreenContainer>
+  )
+}
+
 export function App() {
   return (
     <NavigationContainer>
-      <Tab.Navigator>
-        <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarIcon: Platform.select({ ios: { sfSymbol: 'house' }, android: homeIcon }) }} />
-        <Tab.Screen name="Browser" component={ExploreScreen} options={{ tabBarIcon: Platform.select({ ios: { sfSymbol: 'safari' }, android: exploreIcon }) }} />
-      </Tab.Navigator>
+      <Stack.Navigator initialRouteName="Packages">
+        <Stack.Screen
+          name="Packages"
+          component={PackagesScreen}
+          options={{ title: 'Nitro Packages' }}
+        />
+        <Stack.Screen
+          name="Compat"
+          component={CompatScreen}
+          options={{ title: 'nitro-compat' }}
+        />
+        <Stack.Screen
+          name="WebBrowser"
+          component={WebBrowserScreen}
+          options={{ title: 'nitro-web-browser' }}
+        />
+      </Stack.Navigator>
     </NavigationContainer>
   )
 }

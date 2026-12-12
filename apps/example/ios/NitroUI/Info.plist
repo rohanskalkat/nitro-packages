@@ -12,6 +12,14 @@
 				<string>nitroexample</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>nitrocompat</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nitrocompat</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleDisplayName</key>
 	<string>example</string>

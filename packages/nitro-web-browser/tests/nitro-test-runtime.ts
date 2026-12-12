@@ -1,6 +1,10 @@
 type HybridClassRegistry = Map<string, object>
 
-const registry: HybridClassRegistry = new Map()
+// Preloads for every package run in the same process during repository-wide
+// test runs, so the registry and proxy are shared through globalThis and
+// installed exactly once regardless of preload order.
+const registryScope = globalThis as { __nitroTestHybridRegistry?: HybridClassRegistry }
+const registry: HybridClassRegistry = registryScope.__nitroTestHybridRegistry ??= new Map()
 
 export function registerHybridClassForTests<T extends object>(name: string, value: T): T {
   registry.set(name, value)
@@ -38,6 +42,9 @@ export const webBrowserEventHarness: WebBrowserEventHarness = {
   },
 }
 
+if (!('NitroModulesProxy' in globalThis)) installProxy()
+
+function installProxy() {
 const proxy = {
   version: '1.0.0-alpha.nightly.137.gd4793c40b8b8',
   buildType: 'debug',
@@ -80,3 +87,4 @@ Object.defineProperty(globalThis, 'NitroModulesProxy', {
   value: proxy,
   configurable: true,
 })
+}
