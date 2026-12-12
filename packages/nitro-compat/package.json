@@ -1,0 +1,42 @@
+{
+  "name": "nitro-compat",
+  "version": "0.1.0",
+  "description": "React Native compatibility primitives for NitroUI: AppState, Linking, and other core APIs the runtime does not provide.",
+  "dependencies": {
+    "nitro-core": "catalog:"
+  },
+  "peerDependencies": {
+    "nitro-ui-core": ">=0.3.0",
+    "nitro-ui-renderer": ">=0.3.0"
+  },
+  "devDependencies": {
+    "nitro-ui-core": "0.3.0",
+    "nitro-ui-renderer": "0.3.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "tag": "latest",
+    "access": "public"
+  },
+  "license": "MIT",
+  "type": "module",
+  "module": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "nitroUI": {
+    "android": {
+      "activityInitializer": "com.margelo.nitro.compat.CompatActivityInitializer"
+    }
+  }
+}

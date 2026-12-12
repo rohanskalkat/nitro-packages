@@ -26,6 +26,7 @@ The root `package.json` follows NitroUI's workspace pattern:
 | Package | Status |
 | --- | --- |
 | `nitro-web-browser` | System browser and OAuth web-authentication package ported from `expo-web-browser`. |
+| `nitro-compat` | React Native-compatible `AppState` and `Linking` primitives for NitroUI. |
 
 ## Example app and tests
 

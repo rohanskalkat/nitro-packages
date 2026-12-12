@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   dismissAuthSession,
   dismissBrowser,
@@ -10,6 +10,7 @@ import {
   warmUpAsync,
 } from 'nitro-web-browser'
 import { Platform } from 'nitro-ui-core'
+import { AppState, Linking } from 'nitro-compat'
 import { createBottomTabNavigator, NavigationContainer } from 'nitro-ui-navigation'
 import { Image, ScrollView, ScrollViewContent, TapGestureRecognizer, Text, TextInput, useColorScheme, useSafeAreaInsets, View } from 'nitro-ui-renderer'
 import exploreIcon from './assets/icons/explore.svg'
@@ -196,12 +197,50 @@ function ExploreScreen() {
   )
 }
 
+function CompatScreen() {
+  const colorScheme = useColorScheme()
+  const [appState, setAppState] = useState<string | null>(AppState.currentState)
+  const [stateEvents, setStateEvents] = useState<string[]>([])
+  const [initialUrl, setInitialUrl] = useState<string>('loading')
+  const [links, setLinks] = useState<string[]>([])
+  const [canOpen, setCanOpen] = useState<string>('loading')
+
+  useEffect(() => {
+    const stateSub = AppState.addEventListener('change', (state) => {
+      setAppState(state)
+      setStateEvents((prev) => [...prev.slice(-5), state])
+    })
+    const linkSub = Linking.addEventListener('url', ({ url }) => {
+      setLinks((prev) => [...prev.slice(-5), url])
+    })
+    void Linking.getInitialURL().then((url) => setInitialUrl(url ?? 'null'))
+    void Linking.canOpenURL('https://example.com').then((result) => setCanOpen(String(result)))
+    return () => {
+      stateSub.remove()
+      linkSub.remove()
+    }
+  }, [])
+
+  const color = colorScheme === 'dark' ? 'white' : 'black'
+  return (
+    <ScrollView layout={{ flex: 1 }}><ScrollViewContent layout={{ padding: 20, gap: 8 }}>
+      <Text fontSize={20} fontWeight="bold" color={color}>nitro-compat validation</Text>
+      <Text color={color}>{`currentState: ${appState ?? 'null'}`}</Text>
+      <Text color={color}>{`state events: ${stateEvents.join(' -> ') || 'none'}`}</Text>
+      <Text color={color}>{`initialURL: ${initialUrl}`}</Text>
+      <Text color={color}>{`canOpenURL(https): ${canOpen}`}</Text>
+      <Text color={color}>{`link events: ${links.join(' | ') || 'none'}`}</Text>
+    </ScrollViewContent></ScrollView>
+  )
+}
+
 export function App() {
   return (
     <NavigationContainer>
       <Tab.Navigator>
         <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarIcon: Platform.select({ ios: { sfSymbol: 'house' }, android: homeIcon }) }} />
         <Tab.Screen name="Browser" component={ExploreScreen} options={{ tabBarIcon: Platform.select({ ios: { sfSymbol: 'safari' }, android: exploreIcon }) }} />
+        <Tab.Screen name="Compat" component={CompatScreen} options={{ tabBarIcon: Platform.select({ ios: { sfSymbol: 'link' }, android: exploreIcon }) }} />
       </Tab.Navigator>
     </NavigationContainer>
   )
