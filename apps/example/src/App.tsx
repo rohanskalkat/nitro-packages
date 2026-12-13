@@ -10,6 +10,14 @@ import {
   warmUpAsync,
 } from 'nitro-web-browser'
 import { AppState, Linking } from 'nitro-compat'
+import {
+  addNetworkStateListener,
+  getIpAddressAsync,
+  getNetworkStateAsync,
+  isAirplaneModeEnabledAsync,
+  useNetworkState,
+  type NetworkState,
+} from 'nitro-network-info'
 import { Platform } from 'nitro-ui-core'
 import { LiquidGlassContainerView, LiquidGlassView, isLiquidGlassSupported } from 'nitro-ui-glass'
 import { createStackNavigator, NavigationContainer, useNavigation } from 'nitro-ui-navigation'
@@ -33,13 +41,14 @@ type RootStackParamList = {
   Packages: undefined
   Compat: undefined
   WebBrowser: undefined
+  NetworkInfo: undefined
 }
 
 type RootNavigationProp = StackNavigationProp<RootStackParamList>
 
 interface PackageCatalogItem {
-  id: 'nitro-compat' | 'nitro-web-browser'
-  route: 'Compat' | 'WebBrowser'
+  id: 'nitro-compat' | 'nitro-web-browser' | 'nitro-network-info'
+  route: 'Compat' | 'WebBrowser' | 'NetworkInfo'
   title: string
   subtitle: string
   badges: readonly string[]
@@ -65,6 +74,15 @@ const PACKAGES: readonly PackageCatalogItem[] = [
     badges: ['Browser', 'AuthSession', 'Custom Tabs'],
     accentLight: 0x6750a4ff,
     accentDark: 0xd0bcffff,
+  },
+  {
+    id: 'nitro-network-info',
+    route: 'NetworkInfo',
+    title: 'Network State',
+    subtitle: 'Connectivity type, reachability, IP address, and live network change events.',
+    badges: ['NetworkState', 'Listener', 'Airplane Mode'],
+    accentLight: 0x2e7d32ff,
+    accentDark: 0x69f0aeff,
   },
 ]
 
@@ -278,7 +296,7 @@ function ActionButton({
       }}
       layout={{ paddingVertical: 11, paddingHorizontal: 16, alignItems: 'center' }}
     >
-      <Text color={labelColor} fontSize={14} fontWeight="semibold">
+      <Text color={labelColor} fontSize={14} fontWeight="semibold" numberOfLines={1} iosRenderer="core-text">
         {label}
       </Text>
     </View>
@@ -296,7 +314,7 @@ function Chip({ label }: { label: string }) {
       }}
       layout={{ paddingVertical: 4, paddingHorizontal: 10 }}
     >
-      <Text color={theme.badgeText} fontSize={12} fontWeight="medium">
+      <Text color={theme.badgeText} fontSize={12} fontWeight="medium" numberOfLines={1} iosRenderer="core-text">
         {label}
       </Text>
     </View>
@@ -319,7 +337,7 @@ function Field({
   const theme = useThemePalette()
   return (
     <View layout={{ gap: 6 }}>
-      <Text color={theme.textSecondary} fontSize={13} fontWeight="medium">
+      <Text color={theme.textSecondary} fontSize={13} fontWeight="medium" numberOfLines={1} iosRenderer="core-text">
         {label}
       </Text>
       <TextInput
@@ -341,10 +359,10 @@ function KeyValueRow({ label, value }: { label: string; value: string }) {
   const theme = useThemePalette()
   return (
     <View layout={{ gap: 2 }}>
-      <Text fontSize={12} fontWeight="medium" color={theme.textSecondary}>
+      <Text fontSize={12} fontWeight="medium" color={theme.textSecondary} numberOfLines={1} iosRenderer="core-text">
         {label}
       </Text>
-      <Text fontSize={14} color={theme.text}>
+      <Text fontSize={14} color={theme.text} iosRenderer="label">
         {value}
       </Text>
     </View>
@@ -391,10 +409,10 @@ function PackagesScreen() {
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Image image={logo} resizeMode="contain" layout={{ width: 64, height: 32 }} />
           <View layout={{ flex: 1, gap: 2 }}>
-            <Text fontSize={20} fontWeight="bold" color={theme.text}>
+            <Text fontSize={20} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
               Nitro Packages
             </Text>
-            <Text fontSize={13} color={theme.textSecondary}>
+            <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
               {`Select a package to test native capabilities (${Platform.OS})`}
             </Text>
           </View>
@@ -410,18 +428,20 @@ function PackagesScreen() {
                   fontSize={13}
                   fontWeight="semibold"
                   color={dark ? pkg.accentDark : pkg.accentLight}
+                  numberOfLines={1}
+                  iosRenderer="core-text"
                 >
                   {pkg.id}
                 </Text>
-                <Text fontSize={18} fontWeight="bold" color={theme.text}>
+                <Text fontSize={18} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
                   {pkg.title}
                 </Text>
               </View>
-              <Text fontSize={22} fontWeight="semibold" color={theme.textSecondary}>
+              <Text fontSize={22} fontWeight="semibold" color={theme.textSecondary} numberOfLines={1} iosRenderer="core-text">
                 {'›'}
               </Text>
             </View>
-            <Text fontSize={14} color={theme.textSecondary}>
+            <Text fontSize={14} color={theme.textSecondary} iosRenderer="label">
               {pkg.subtitle}
             </Text>
             <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -484,7 +504,7 @@ function CompatScreen() {
     <ScreenContainer>
       <SurfaceGroup>
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             AppState
           </Text>
           <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -496,7 +516,7 @@ function CompatScreen() {
         </SurfaceCard>
 
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Linking
           </Text>
           <KeyValueRow label="initialURL" value={initialUrl} />
@@ -505,10 +525,10 @@ function CompatScreen() {
         </SurfaceCard>
 
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Actions
           </Text>
-          <Text fontSize={13} color={theme.textSecondary}>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
             {actionStatus}
           </Text>
           <ButtonRow>
@@ -570,19 +590,19 @@ function WebBrowserScreen() {
     <ScreenContainer>
       <SurfaceGroup>
         <SurfaceCard>
-          <Text fontSize={12} fontWeight="medium" color={theme.textSecondary}>
+          <Text fontSize={12} fontWeight="medium" color={theme.textSecondary} numberOfLines={1} iosRenderer="core-text">
             Status
           </Text>
-          <Text color={theme.text} fontSize={13}>
+          <Text color={theme.text} fontSize={13} iosRenderer="label">
             {status}
           </Text>
         </SurfaceCard>
 
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Browser session
           </Text>
-          <Text fontSize={13} color={theme.textSecondary}>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
             Open the URL and close the system browser yourself to test cancellation. On iOS, auto-dismiss verifies programmatic dismissal.
           </Text>
           <Field label="Browser URL" defaultValue={browserUrl} onChange={setBrowserUrl} />
@@ -603,10 +623,10 @@ function WebBrowserScreen() {
 
         {Platform.OS === 'android' && (
           <SurfaceCard>
-            <Text fontSize={17} fontWeight="bold" color={theme.text}>
+            <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
               Custom Tabs service
             </Text>
-            <Text fontSize={13} color={theme.textSecondary}>
+            <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
               Prewarm browser services, hint likely URLs, or list packages supporting Custom Tabs.
             </Text>
             <ButtonRow>
@@ -631,10 +651,10 @@ function WebBrowserScreen() {
         )}
 
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Authentication session
           </Text>
-          <Text fontSize={13} color={theme.textSecondary}>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
             Open an auth URL and close it yourself, or test redirect completion using the redirect scheme.
           </Text>
           <Field label="Auth URL" defaultValue={authUrl} onChange={setAuthUrl} />
@@ -655,14 +675,87 @@ function WebBrowserScreen() {
         </SurfaceCard>
 
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Platform behavior
           </Text>
-          <Text fontSize={13} color={theme.textSecondary}>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
             {Platform.OS === 'android'
               ? 'On Android, openBrowserAsync resolves as opened after the Custom Tab launches. dismissBrowser is unsupported because Custom Tabs cannot be closed programmatically.'
               : 'On iOS, user-closing Safari resolves as cancel and programmatic dismissal resolves as dismiss. Custom Tabs service APIs are Android-only compatibility no-ops.'}
           </Text>
+        </SurfaceCard>
+      </SurfaceGroup>
+    </ScreenContainer>
+  )
+}
+
+function formatNetworkState(state: NetworkState): string {
+  return `type=${state.type ?? '?'} | connected=${String(state.isConnected)} | reachable=${String(state.isInternetReachable)}`
+}
+
+function NetworkInfoScreen() {
+  const theme = useThemePalette()
+  const liveState = useNetworkState()
+  const [stateEvents, setStateEvents] = useState<string[]>([])
+  const { status: actionStatus, runAction } = useStatusRunner()
+
+  useEffect(() => {
+    const unsubscribe = addNetworkStateListener((state) => {
+      setStateEvents((prev) => [...prev.slice(-4), formatNetworkState(state)])
+    })
+    return unsubscribe
+  }, [])
+
+  return (
+    <ScreenContainer>
+      <SurfaceGroup>
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
+            Current state
+          </Text>
+          <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip label={`type: ${liveState.type ?? '?'}`} />
+            <Chip label={`connected: ${String(liveState.isConnected)}`} />
+            <Chip label={`reachable: ${String(liveState.isInternetReachable)}`} />
+          </View>
+          <KeyValueRow label="live state" value={formatNetworkState(liveState)} />
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
+            Events
+          </Text>
+          <KeyValueRow
+            label="state changes"
+            value={stateEvents.join('\n') || 'none yet — toggle Wi-Fi or airplane mode'}
+          />
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
+            Actions
+          </Text>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
+            {actionStatus}
+          </Text>
+          <ButtonRow>
+            <ActionButton
+              label="Refresh state"
+              onPress={runAction('getNetworkState', () => getNetworkStateAsync())}
+            />
+            <ActionButton
+              label="Get IP address"
+              variant="tonal"
+              onPress={runAction('getIpAddress', () => getIpAddressAsync())}
+            />
+            {Platform.OS === 'android' && (
+              <ActionButton
+                label="Airplane mode?"
+                variant="tonal"
+                onPress={runAction('isAirplaneModeEnabled', () => isAirplaneModeEnabledAsync())}
+              />
+            )}
+          </ButtonRow>
         </SurfaceCard>
       </SurfaceGroup>
     </ScreenContainer>
@@ -687,6 +780,11 @@ export function App() {
           name="WebBrowser"
           component={WebBrowserScreen}
           options={{ title: 'nitro-web-browser' }}
+        />
+        <Stack.Screen
+          name="NetworkInfo"
+          component={NetworkInfoScreen}
+          options={{ title: 'nitro-network-info' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

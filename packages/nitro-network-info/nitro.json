@@ -1,0 +1,21 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": [
+    "networkinfo"
+  ],
+  "apple": {
+    "moduleName": "NitroNetworkInfo"
+  },
+  "android": {
+    "namespace": [
+      "networkinfo"
+    ],
+    "cxxLibName": "NitroNetworkInfo"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

@@ -16,7 +16,8 @@
     "nitro-ui-renderer": ">=0.3.0"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "specs": "bun run --bun nitrogen"
   },
   "publishConfig": {
     "tag": "latest",
