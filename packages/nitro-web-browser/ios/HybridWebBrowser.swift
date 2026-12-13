@@ -16,6 +16,20 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
     private static var currentAuthSession: WebAuthSession?
   #endif
 
+  static func initialize() throws {
+    #if os(iOS) || os(macOS)
+      DispatchQueue.main.async {
+        #if os(iOS)
+          currentWebBrowserSession?.dismiss()
+          currentWebBrowserSession = nil
+          vcDidPresent = false
+        #endif
+        currentAuthSession?.dismiss()
+        currentAuthSession = nil
+      }
+    #endif
+  }
+
   static func warmUpAsync(browserPackage: String?) throws -> any Promise<NativeServiceActionResult>
   {
     return .resolved(with: NativeServiceActionResult(servicePackage: nil))

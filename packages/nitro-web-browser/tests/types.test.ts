@@ -1,10 +1,15 @@
 import { expect, test } from 'bun:test'
+import { webBrowserEventHarness } from './nitro-test-runtime'
 import {
   WebBrowserPresentationStyle,
   WebBrowserResultType,
   type WebBrowserRedirectResult,
   type WebBrowserResult,
 } from '../src/index'
+
+test('initializes native state on package import', () => {
+  expect(webBrowserEventHarness.initializeCalls).toBeGreaterThan(0)
+})
 
 test('exports upstream-compatible runtime enums', () => {
   const resultType: string = WebBrowserResultType.CANCEL

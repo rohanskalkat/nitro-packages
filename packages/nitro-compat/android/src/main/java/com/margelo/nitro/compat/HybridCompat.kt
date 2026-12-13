@@ -19,13 +19,11 @@ import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitroui.runtime.NitroActivity
 import java.lang.ref.WeakReference
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicLong
 
 class HybridCompat : HybridCompatSpec() {
-  private data class ListenerEntry<T>(val id: Long, val callback: T)
+  private data class ListenerEntry<T>(val callback: T)
 
   companion object : HybridCompatSpec.Companion {
-    private val nextListenerId = AtomicLong(0L)
     private val appStateListeners =
       CopyOnWriteArrayList<ListenerEntry<Callback<(NativeAppStateStatus) -> Unit>>>()
     private val memoryWarningListeners =
@@ -35,6 +33,9 @@ class HybridCompat : HybridCompatSpec() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var lifecycleActivity: WeakReference<NitroActivity>? = null
     private val memoryLock = Any()
+
+    @Volatile
+    private var applicationContext: Context? = null
 
     @Volatile
     private var memoryCallbacksRegistered = false
@@ -76,7 +77,7 @@ class HybridCompat : HybridCompatSpec() {
       appStateListeners.clear()
       memoryWarningListeners.clear()
       urlListeners.clear()
-      ensureMemoryCallbacksRegistered()
+      applicationContext?.let { ensureMemoryCallbacksRegistered(it) }
     }
 
     // MARK: - AppState
@@ -86,7 +87,7 @@ class HybridCompat : HybridCompatSpec() {
     override fun addOnAppStateChangedListener(
       listener: Callback<(NativeAppStateStatus) -> Unit>
     ): ListenerSubscription {
-      val entry = ListenerEntry(nextListenerId.incrementAndGet(), listener)
+      val entry = ListenerEntry(listener)
       appStateListeners.add(entry)
       return ListenerSubscription(Callback.native {
         appStateListeners.remove(entry)
@@ -98,7 +99,7 @@ class HybridCompat : HybridCompatSpec() {
       listener: Callback<() -> Unit>
     ): ListenerSubscription {
       ensureMemoryCallbacksRegistered()
-      val entry = ListenerEntry(nextListenerId.incrementAndGet(), listener)
+      val entry = ListenerEntry(listener)
       memoryWarningListeners.add(entry)
       return ListenerSubscription(Callback.native {
         memoryWarningListeners.remove(entry)
@@ -115,7 +116,7 @@ class HybridCompat : HybridCompatSpec() {
     override fun addOnUrlListener(
       listener: Callback<(NativeUrlEvent) -> Unit>
     ): ListenerSubscription {
-      val entry = ListenerEntry(nextListenerId.incrementAndGet(), listener)
+      val entry = ListenerEntry(listener)
       urlListeners.add(entry)
       return ListenerSubscription(Callback.native {
         urlListeners.remove(entry)
@@ -126,7 +127,7 @@ class HybridCompat : HybridCompatSpec() {
     override fun openURL(url: String): Promise<Unit> = runOnMainPromise {
       val uri = parseValidatedUri(url)
         ?: throw IllegalArgumentException("The provided URL is not valid: $url")
-      val appContext = AndroidHost.context
+      val appContext = requireApplicationContext()
       val activeActivity =
         lifecycleActivity?.get()?.takeIf { !it.isFinishing && !it.isDestroyed }
       val launchContext: Context = activeActivity ?: appContext
@@ -143,11 +144,11 @@ class HybridCompat : HybridCompatSpec() {
     override fun canOpenURL(url: String): Promise<Boolean> = runOnMainPromise {
       val uri = parseValidatedUri(url) ?: return@runOnMainPromise false
       val intent = Intent(Intent.ACTION_VIEW, uri)
-      intent.resolveActivity(AndroidHost.context.packageManager) != null
+      intent.resolveActivity(requireApplicationContext().packageManager) != null
     }
 
     override fun openSettings(): Promise<Unit> = runOnMainPromise {
-      val appContext = AndroidHost.context
+      val appContext = requireApplicationContext()
       val activeActivity =
         lifecycleActivity?.get()?.takeIf { !it.isFinishing && !it.isDestroyed }
       val launchContext: Context = activeActivity ?: appContext
@@ -166,7 +167,13 @@ class HybridCompat : HybridCompatSpec() {
 
     // MARK: - Activity wiring (invoked by CompatActivityInitializer)
 
+    internal fun initialize(context: Context) {
+      applicationContext = context.applicationContext
+      ensureMemoryCallbacksRegistered(applicationContext)
+    }
+
     internal fun attachActivity(activity: NitroActivity) {
+      initialize(activity)
       lifecycleActivity = WeakReference(activity)
       currentAppState = appStateForLifecycleState(activity.lifecycle.currentState)
       ensureMemoryCallbacksRegistered(activity.applicationContext)
@@ -191,9 +198,11 @@ class HybridCompat : HybridCompatSpec() {
       }
 
       if (event == Lifecycle.Event.ON_DESTROY) {
-        if (lifecycleActivity?.get() === activity) {
+        val activeOwner = lifecycleActivity?.get()
+        if (activeOwner == null || activeOwner === activity) {
           lifecycleActivity = null
           if (!activity.isChangingConfigurations) {
+            currentAppState = null
             initialUrlCaptured = false
             initialUrl = null
           }
@@ -220,11 +229,19 @@ class HybridCompat : HybridCompatSpec() {
       if (memoryCallbacksRegistered) return
       synchronized(memoryLock) {
         if (memoryCallbacksRegistered) return
-        val resolvedContext = context ?: lifecycleActivity?.get() ?: AndroidHost.context
+        val resolvedContext =
+          context ?: applicationContext ?: lifecycleActivity?.get() ?: try {
+            AndroidHost.context
+          } catch (_: RuntimeException) {
+            return
+          }
         resolvedContext.applicationContext.registerComponentCallbacks(componentCallbacks)
         memoryCallbacksRegistered = true
       }
     }
+
+    private fun requireApplicationContext(): Context =
+      applicationContext ?: AndroidHost.context.applicationContext
 
     private fun captureInitialIntent(intent: Intent?) {
       if (initialUrlCaptured) return

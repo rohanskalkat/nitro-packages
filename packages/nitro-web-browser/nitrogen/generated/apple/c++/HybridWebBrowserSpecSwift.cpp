@@ -22,6 +22,13 @@ namespace margelo::nitro::webbrowser {
 
   // Static methods
 
+  void HybridWebBrowserSpecSwift::initialize() {
+    auto __result = ::NitroWebBrowser::HybridWebBrowserSpec_cxx::initialize();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   Promise<::NitroWebBrowser::NativeServiceActionResult> HybridWebBrowserSpecSwift::warmUpAsync(const swift::Optional<swift::String>& browserPackage) {
     auto __result = withCxxResult<Promise<::NitroWebBrowser::NativeServiceActionResult>>([&](void* __outResult) {
       return ::NitroWebBrowser::HybridWebBrowserSpec_cxx::warmUpAsync(browserPackage, __outResult);
@@ -119,6 +126,7 @@ namespace margelo::nitro::webbrowser {
 
   const std::shared_ptr<const HybridClass>& HybridWebBrowserSpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerStaticHybridMethod("initialize", &HybridWebBrowserSpecSwift::initialize);
       clazz.registerStaticHybridMethod("warmUpAsync", &HybridWebBrowserSpecSwift::warmUpAsync);
       clazz.registerStaticHybridMethod("coolDownAsync", &HybridWebBrowserSpecSwift::coolDownAsync);
       clazz.registerStaticHybridMethod("mayInitWithUrlAsync", &HybridWebBrowserSpecSwift::mayInitWithUrlAsync);

@@ -65,6 +65,7 @@ export interface NativeServiceActionResult {
   implementation: { className: 'HybridWebBrowser' },
 })
 export declare class WebBrowser extends HybridObject {
+  static initialize(): void
   static warmUpAsync(browserPackage?: string): Promise<NativeServiceActionResult>
   static coolDownAsync(browserPackage?: string): Promise<NativeServiceActionResult>
   static mayInitWithUrlAsync(url: string, browserPackage?: string): Promise<NativeServiceActionResult>

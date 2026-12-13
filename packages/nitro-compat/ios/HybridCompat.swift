@@ -402,8 +402,32 @@ final class CompatBootstrap: NSObject {
     failureMessage: String
   ) {
     if let method = class_getInstanceMethod(targetClass, selector) {
-      guard trackedMethods.insert(method).inserted else { return }
+      // An inherited Method already installed on an ancestor forwards once; do
+      // not wrap it again on a delegate subclass present in the manifest.
+      guard !trackedMethods.contains(method) else { return }
       let originalImplementation = method_getImplementation(method)
+      if !classOwnsMethod(targetClass, selector: selector) {
+        let implementation = wrap(originalImplementation)
+        guard
+          addObjCMethod(
+            to: targetClass,
+            selector: selector,
+            implementation: implementation,
+            protocolName: protocolName,
+            fallbackEncoding: fallbackEncoding
+          )
+        else {
+          imp_removeBlock(implementation)
+          print(failureMessage)
+          return
+        }
+        if let addedMethod = class_getInstanceMethod(targetClass, selector) {
+          trackedMethods.insert(addedMethod)
+        }
+        return
+      }
+
+      guard trackedMethods.insert(method).inserted else { return }
       method_setImplementation(method, wrap(originalImplementation))
       return
     }
@@ -423,6 +447,20 @@ final class CompatBootstrap: NSObject {
       imp_removeBlock(implementation)
       print(failureMessage)
     }
+  }
+
+  private func classOwnsMethod(_ targetClass: AnyClass, selector: Selector) -> Bool {
+    var methodCount: UInt32 = 0
+    guard let methods = class_copyMethodList(targetClass, &methodCount) else {
+      return false
+    }
+    defer { free(methods) }
+    for index in 0..<Int(methodCount) {
+      if method_getName(methods[index]) == selector {
+        return true
+      }
+    }
+    return false
   }
 
   private func addObjCMethod(

@@ -6,14 +6,11 @@ import android.os.Build
 import android.os.Bundle
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
-import java.lang.ref.WeakReference
 
 class BrowserProxyActivity : Activity() {
   companion object {
     const val EXTRA_URL = "com.margelo.nitro.webbrowser.EXTRA_URL"
     const val EXTRA_CUSTOM_TABS_INTENT_DATA = "com.margelo.nitro.webbrowser.EXTRA_CUSTOM_TABS_INTENT_DATA"
-
-    var instance: WeakReference<BrowserProxyActivity> = WeakReference(null)
   }
 
   private var hasLaunchedCustomTab = false
@@ -44,7 +41,6 @@ class BrowserProxyActivity : Activity() {
     customTabsIntentData.`package`?.let { customTabsIntent.intent.`package` = it }
     customTabsIntent.launchUrl(this, url.toUri())
 
-    instance = WeakReference(this)
     hasLaunchedCustomTab = true
   }
 

@@ -58,6 +58,7 @@ namespace margelo::nitro::webbrowser {
     // Properties
     // Methods
     // Static methods
+    static void initialize();
     static Promise<::NitroWebBrowser::NativeServiceActionResult> warmUpAsync(const swift::Optional<swift::String>& browserPackage);
     static Promise<::NitroWebBrowser::NativeServiceActionResult> coolDownAsync(const swift::Optional<swift::String>& browserPackage);
     static Promise<::NitroWebBrowser::NativeServiceActionResult> mayInitWithUrlAsync(const swift::String& url, const swift::Optional<swift::String>& browserPackage);

@@ -45,15 +45,15 @@ export function setWebBrowserNativeForTests(native: WebBrowserNativeBoundary): v
   nativeWebBrowser = native
 }
 
-const emptyCustomTabsPackages: WebBrowserCustomTabsResults = {
-  defaultBrowserPackage: undefined,
-  preferredBrowserPackage: undefined,
-  browserPackages: [],
-  servicePackages: [],
-}
-
 export async function getCustomTabsSupportingBrowsersAsync(): Promise<WebBrowserCustomTabsResults> {
-  if (Platform.OS !== 'android') return emptyCustomTabsPackages
+  if (Platform.OS !== 'android') {
+    return {
+      defaultBrowserPackage: undefined,
+      preferredBrowserPackage: undefined,
+      browserPackages: [],
+      servicePackages: [],
+    }
+  }
   return nativeWebBrowser.getCustomTabsSupportingBrowsersAsync()
 }
 

@@ -24,6 +24,11 @@ namespace margelo::nitro::webbrowser {
 
   JHybridWebBrowserSpec::~JHybridWebBrowserSpec() = default;
 
+  void JHybridWebBrowserSpec::initialize() {
+    static const auto __method = JHybridWebBrowserSpec::JavaPart::javaClassStatic()->getStaticMethod<void()>("initialize_cxx");
+    __method(JHybridWebBrowserSpec::JavaPart::javaClassStatic());
+  }
+
   jni::local_ref<JTypedPromise<jni::local_ref<JNativeServiceActionResult>>> JHybridWebBrowserSpec::warmUpAsync(const jni::local_ref<JOptional<jni::JString>>& browserPackage) {
     static const auto __method = JHybridWebBrowserSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JTypedPromise<jni::local_ref<JNativeServiceActionResult>>>(jni::alias_ref<JOptional<jni::JString>> /* browserPackage */)>("warmUpAsync_cxx");
     auto __result = __method(JHybridWebBrowserSpec::JavaPart::javaClassStatic(), browserPackage);
@@ -85,6 +90,7 @@ namespace margelo::nitro::webbrowser {
 
   const std::shared_ptr<const HybridClass>& JHybridWebBrowserSpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerStaticHybridMethod("initialize", &JHybridWebBrowserSpec::initialize);
       clazz.registerStaticHybridMethod("warmUpAsync", &JHybridWebBrowserSpec::warmUpAsync);
       clazz.registerStaticHybridMethod("coolDownAsync", &JHybridWebBrowserSpec::coolDownAsync);
       clazz.registerStaticHybridMethod("mayInitWithUrlAsync", &JHybridWebBrowserSpec::mayInitWithUrlAsync);

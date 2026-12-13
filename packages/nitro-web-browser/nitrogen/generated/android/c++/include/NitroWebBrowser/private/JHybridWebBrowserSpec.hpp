@@ -79,6 +79,7 @@ namespace margelo::nitro::webbrowser {
 
   public:
     // Constructor and static members
+    static void initialize();
     static jni::local_ref<JTypedPromise<jni::local_ref<JNativeServiceActionResult>>> warmUpAsync(const jni::local_ref<JOptional<jni::JString>>& browserPackage);
     static jni::local_ref<JTypedPromise<jni::local_ref<JNativeServiceActionResult>>> coolDownAsync(const jni::local_ref<JOptional<jni::JString>>& browserPackage);
     static jni::local_ref<JTypedPromise<jni::local_ref<JNativeServiceActionResult>>> mayInitWithUrlAsync(const jni::local_ref<jni::JString>& url, const jni::local_ref<JOptional<jni::JString>>& browserPackage);

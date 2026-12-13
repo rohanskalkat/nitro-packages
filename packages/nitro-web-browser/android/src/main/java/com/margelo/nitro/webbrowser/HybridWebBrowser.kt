@@ -14,6 +14,10 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
   companion object : HybridWebBrowserSpec.Companion {
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    override fun initialize() {
+      WebBrowserAndroidRuntime.reset()
+    }
+
     override fun warmUpAsync(browserPackage: String?): Promise<NativeServiceActionResult> =
       mainPromise {
         val resolvedPackageName = givenOrPreferredPackageName(browserPackage)
@@ -57,8 +61,10 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
 
     override fun openBrowserAsync(url: String, options: NativeWebBrowserOpenOptions?): Promise<NativeWebBrowserResult> {
       val promise = Promise<NativeWebBrowserResult>()
+      val generation = WebBrowserAndroidRuntime.currentGeneration()
       mainHandler.post {
         try {
+          WebBrowserAndroidRuntime.checkGeneration(generation)
           val uri = url.toUri()
           val headers = options?.additionalHeaderFields
           val resolver = CustomTabsActivitiesHelper()
@@ -155,8 +161,10 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
 
     private fun <T> mainPromise(block: () -> T): Promise<T> {
       val promise = Promise<T>()
+      val generation = WebBrowserAndroidRuntime.currentGeneration()
       mainHandler.post {
         try {
+          WebBrowserAndroidRuntime.checkGeneration(generation)
           promise.resolve(block())
         } catch (error: Throwable) {
           promise.reject(error)

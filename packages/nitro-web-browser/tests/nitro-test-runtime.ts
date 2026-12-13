@@ -105,13 +105,17 @@ export const sharedCompatHarness: CompatEventHarness = (globalThis.__nitroTestCo
 })
 
 interface WebBrowserEventHarness {
+  initializeCalls: number
   currentAppState: TestAppState | undefined
   readonly redirectListeners: Set<(event: { url: string }) => void>
   readonly appStateListeners: Set<(state: TestAppState) => void>
-  native: Record<string, never>
+  native: {
+    initialize: () => void
+  }
 }
 
 export const webBrowserEventHarness: WebBrowserEventHarness = {
+  initializeCalls: 0,
   get currentAppState(): TestAppState | undefined {
     return sharedCompatHarness.currentAppState
   },
@@ -124,7 +128,11 @@ export const webBrowserEventHarness: WebBrowserEventHarness = {
   get appStateListeners() {
     return sharedCompatHarness.appStateListeners
   },
-  native: {},
+  native: {
+    initialize() {
+      webBrowserEventHarness.initializeCalls += 1
+    },
+  },
 }
 
 if (!('NitroModulesProxy' in globalThis)) installProxy()

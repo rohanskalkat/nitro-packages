@@ -109,7 +109,7 @@ internal class CustomTabsConnectionHelper(
     try {
       val intent = Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION).setPackage(packageName)
       if (!context.bindService(intent, connection, flags)) {
-        releasePriorityConnection(pending)
+        pending.priorityConnection = null
         verifyOrigin(pending, origin)
       }
     } catch (error: Exception) {
