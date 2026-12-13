@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "NetworkInfo": {
+      "android": {
+        "implementation": {
+          "className": "HybridNetworkInfo"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNetworkInfo"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

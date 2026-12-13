@@ -10,6 +10,14 @@ import {
   warmUpAsync,
 } from 'nitro-web-browser'
 import { AppState, Linking } from 'nitro-compat'
+import {
+  addNetworkStateListener,
+  getIpAddressAsync,
+  getNetworkStateAsync,
+  isAirplaneModeEnabledAsync,
+  useNetworkState,
+  type NetworkState,
+} from 'nitro-network-info'
 import { Platform } from 'nitro-ui-core'
 import { LiquidGlassContainerView, LiquidGlassView, isLiquidGlassSupported } from 'nitro-ui-glass'
 import { createStackNavigator, NavigationContainer, useNavigation } from 'nitro-ui-navigation'
@@ -33,13 +41,14 @@ type RootStackParamList = {
   Packages: undefined
   Compat: undefined
   WebBrowser: undefined
+  NetworkInfo: undefined
 }
 
 type RootNavigationProp = StackNavigationProp<RootStackParamList>
 
 interface PackageCatalogItem {
-  id: 'nitro-compat' | 'nitro-web-browser'
-  route: 'Compat' | 'WebBrowser'
+  id: 'nitro-compat' | 'nitro-web-browser' | 'nitro-network-info'
+  route: 'Compat' | 'WebBrowser' | 'NetworkInfo'
   title: string
   subtitle: string
   badges: readonly string[]
@@ -65,6 +74,15 @@ const PACKAGES: readonly PackageCatalogItem[] = [
     badges: ['Browser', 'AuthSession', 'Custom Tabs'],
     accentLight: 0x6750a4ff,
     accentDark: 0xd0bcffff,
+  },
+  {
+    id: 'nitro-network-info',
+    route: 'NetworkInfo',
+    title: 'Network State',
+    subtitle: 'Connectivity type, reachability, IP address, and live network change events.',
+    badges: ['NetworkState', 'Listener', 'Airplane Mode'],
+    accentLight: 0x2e7d32ff,
+    accentDark: 0x69f0aeff,
   },
 ]
 
@@ -669,6 +687,79 @@ function WebBrowserScreen() {
   )
 }
 
+function formatNetworkState(state: NetworkState): string {
+  return `type=${state.type ?? '?'} | connected=${String(state.isConnected)} | reachable=${String(state.isInternetReachable)}`
+}
+
+function NetworkInfoScreen() {
+  const theme = useThemePalette()
+  const liveState = useNetworkState()
+  const [stateEvents, setStateEvents] = useState<string[]>([])
+  const { status: actionStatus, runAction } = useStatusRunner()
+
+  useEffect(() => {
+    const unsubscribe = addNetworkStateListener((state) => {
+      setStateEvents((prev) => [...prev.slice(-4), formatNetworkState(state)])
+    })
+    return unsubscribe
+  }, [])
+
+  return (
+    <ScreenContainer>
+      <SurfaceGroup>
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+            Current state
+          </Text>
+          <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip label={`type: ${liveState.type ?? '?'}`} />
+            <Chip label={`connected: ${String(liveState.isConnected)}`} />
+            <Chip label={`reachable: ${String(liveState.isInternetReachable)}`} />
+          </View>
+          <KeyValueRow label="live state" value={formatNetworkState(liveState)} />
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+            Events
+          </Text>
+          <KeyValueRow
+            label="state changes"
+            value={stateEvents.join('\n') || 'none yet — toggle Wi-Fi or airplane mode'}
+          />
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+            Actions
+          </Text>
+          <Text fontSize={13} color={theme.textSecondary}>
+            {actionStatus}
+          </Text>
+          <ButtonRow>
+            <ActionButton
+              label="Refresh state"
+              onPress={runAction('getNetworkState', () => getNetworkStateAsync())}
+            />
+            <ActionButton
+              label="Get IP address"
+              variant="tonal"
+              onPress={runAction('getIpAddress', () => getIpAddressAsync())}
+            />
+            {Platform.OS === 'android' && (
+              <ActionButton
+                label="Airplane mode?"
+                variant="tonal"
+                onPress={runAction('isAirplaneModeEnabled', () => isAirplaneModeEnabledAsync())}
+              />
+            )}
+          </ButtonRow>
+        </SurfaceCard>
+      </SurfaceGroup>
+    </ScreenContainer>
+  )
+}
+
 export function App() {
   return (
     <NavigationContainer>
@@ -687,6 +778,11 @@ export function App() {
           name="WebBrowser"
           component={WebBrowserScreen}
           options={{ title: 'nitro-web-browser' }}
+        />
+        <Stack.Screen
+          name="NetworkInfo"
+          component={NetworkInfoScreen}
+          options={{ title: 'nitro-network-info' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

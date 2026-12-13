@@ -1,2 +1,2 @@
 [test]
-preload = ["./packages/nitro-compat/tests/bun-test-preload.ts", "./packages/nitro-web-browser/tests/bun-test-preload.ts"]
+preload = ["./packages/nitro-compat/tests/bun-test-preload.ts", "./packages/nitro-web-browser/tests/bun-test-preload.ts", "./packages/nitro-network-info/tests/bun-test-preload.ts"]

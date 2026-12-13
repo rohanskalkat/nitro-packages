@@ -1,0 +1,41 @@
+{
+  "name": "nitro-network-info",
+  "version": "0.1.0",
+  "description": "Network connectivity state and reachability for NitroUI, ported from expo-network.",
+  "dependencies": {
+    "nitro-core": "catalog:"
+  },
+  "peerDependencies": {
+    "nitro-ui-core": ">=0.3.0",
+    "nitro-ui-renderer": ">=0.3.0",
+    "react": ">=19"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "nitro-ui-core": "0.6.1",
+    "nitro-ui-renderer": "0.6.1",
+    "react": "19.3.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "specs": "bun run --bun nitrogen"
+  },
+  "publishConfig": {
+    "tag": "latest",
+    "access": "public"
+  },
+  "license": "MIT",
+  "type": "module",
+  "module": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  }
+}
