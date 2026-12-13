@@ -23,13 +23,13 @@ final class HybridStoreReview: HybridStoreReviewSpec {
           promise.reject(error: RuntimeError("No foreground UIWindowScene is available."))
           return
         }
-        if #available(iOS 16.0, *) {
-          AppStore.requestReview(in: scene)
-        } else {
-          SKStoreReviewController.requestReview(in: scene)
-        }
+        AppStore.requestReview(in: scene)
       #elseif os(macOS)
-        SKStoreReviewController.requestReview()
+        guard let controller = foregroundController() else {
+          promise.reject(error: RuntimeError("No foreground NSViewController is available."))
+          return
+        }
+        AppStore.requestReview(in: controller)
       #else
         promise.reject(error: RuntimeError("In-app review is unavailable on this platform."))
         return
@@ -44,7 +44,7 @@ final class HybridStoreReview: HybridStoreReviewSpec {
       return nil
     }
     #if os(iOS)
-      return "itms-apps://itunes.apple.com/app/id\(appStoreId)?action=write-review"
+      return "itms-apps://apps.apple.com/app/id\(appStoreId)?action=write-review"
     #elseif os(macOS)
       return "macappstore://apps.apple.com/app/id\(appStoreId)"
     #else
@@ -88,6 +88,11 @@ final class HybridStoreReview: HybridStoreReviewSpec {
       let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
       return scenes.first { $0.activationState == .foregroundActive }
         ?? scenes.first { $0.activationState == .foregroundInactive }
+    }
+  #elseif os(macOS)
+    private static func foregroundController() -> NSViewController? {
+      return NSApplication.shared.keyWindow?.contentViewController
+        ?? NSApplication.shared.mainWindow?.contentViewController
     }
   #endif
 

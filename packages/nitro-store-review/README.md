@@ -70,7 +70,7 @@ promise means the request completed, not that the user saw a dialog.
 
 ```ts
 const url = storeUrl({ appStoreId: '123456789' })
-// iOS:   itms-apps://itunes.apple.com/app/id123456789?action=write-review
+// iOS:   itms-apps://apps.apple.com/app/id123456789?action=write-review
 // macOS: macappstore://apps.apple.com/app/id123456789
 // Android defaults to the host package:
 // market://details?id=com.example.app&showAllReviews=true

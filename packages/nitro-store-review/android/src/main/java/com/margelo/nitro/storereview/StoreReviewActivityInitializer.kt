@@ -6,6 +6,7 @@ import com.margelo.nitroui.runtime.NitroActivityInitializer
 
 object StoreReviewActivityInitializer : NitroActivityInitializer {
   override fun onCreate(activity: NitroActivity) {
+    HybridStoreReview.initialize(activity)
     HybridStoreReview.attachActivity(activity)
     activity.lifecycle.addObserver(
       LifecycleEventObserver { source, event ->

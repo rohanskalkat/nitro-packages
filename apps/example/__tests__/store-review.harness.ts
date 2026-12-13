@@ -24,7 +24,7 @@ describe('nitro-store-review native integration', () => {
     } else {
       expect(storeUrl()).toBeNull()
       expect(storeUrl({ appStoreId: '123456789' })).toBe(
-        'itms-apps://itunes.apple.com/app/id123456789?action=write-review',
+        'itms-apps://apps.apple.com/app/id123456789?action=write-review',
       )
       expect(storeUrl({ appStoreId: 'not-an-id' })).toBeNull()
       expect(storeUrl({ appStoreId: '١٢٣' })).toBeNull()
