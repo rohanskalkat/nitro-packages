@@ -1,9 +1,13 @@
 // Preloads for every package run in the same process during repository-wide
 // test runs, so shared state lives on globalThis exactly once. The hybrid
-// registry itself is created by nitro-compat's runtime; this module reuses it.
-import { registerHybridClassForTests } from '../../nitro-compat/tests/nitro-test-runtime'
+// registry itself is created by nitro-compat's preload; this module only uses
+// the global map so it stays correct regardless of preload order.
+const hybridRegistry: Map<string, object> = (globalThis.__nitroTestHybridRegistry ??= new Map())
 
-export { registerHybridClassForTests }
+export function registerHybridClassForTests<T extends object>(name: string, value: T): T {
+  hybridRegistry.set(name, value)
+  return value
+}
 
 export interface TestNetworkState {
   type: string
@@ -11,15 +15,21 @@ export interface TestNetworkState {
   isInternetReachable: boolean
 }
 
+export interface StateListenerEntry {
+  listener: (state: TestNetworkState) => void
+}
+
 export interface NetworkInfoHarness {
   initializeCalls: number
+  airplaneModeCalls: number
+  listenerRemoveCalls: number
   networkState: TestNetworkState
   networkStateError: Error | undefined
   ipAddress: string
   ipAddressError: Error | undefined
   airplaneMode: boolean
   airplaneModeError: Error | undefined
-  stateListeners: Set<(state: TestNetworkState) => void>
+  stateListeners: Set<StateListenerEntry>
   native: {
     initialize: () => void
     getNetworkState: () => Promise<TestNetworkState>
@@ -27,7 +37,7 @@ export interface NetworkInfoHarness {
     isAirplaneModeEnabled: () => Promise<boolean>
     addOnNetworkStateChangedListener: (
       listener: (state: TestNetworkState) => void,
-    ) => { remove: () => boolean }
+    ) => { remove: () => void }
   }
 }
 
@@ -38,13 +48,15 @@ declare global {
 
 export const networkInfoHarness: NetworkInfoHarness = (globalThis.__nitroTestNetworkInfoHarness ??= {
   initializeCalls: 0,
+  airplaneModeCalls: 0,
+  listenerRemoveCalls: 0,
   networkState: { type: 'WIFI', isConnected: true, isInternetReachable: true },
   networkStateError: undefined,
   ipAddress: '192.168.1.42',
   ipAddressError: undefined,
   airplaneMode: false,
   airplaneModeError: undefined,
-  stateListeners: new Set<(state: TestNetworkState) => void>(),
+  stateListeners: new Set<StateListenerEntry>(),
   native: {
     initialize() {
       networkInfoHarness.initializeCalls += 1
@@ -63,20 +75,31 @@ export const networkInfoHarness: NetworkInfoHarness = (globalThis.__nitroTestNet
       return networkInfoHarness.ipAddress
     },
     async isAirplaneModeEnabled(): Promise<boolean> {
+      networkInfoHarness.airplaneModeCalls += 1
       if (networkInfoHarness.airplaneModeError !== undefined) {
         throw networkInfoHarness.airplaneModeError
       }
       return networkInfoHarness.airplaneMode
     },
+    // Native code keys each registration by a unique subscription, so the same
+    // callback registered twice yields two independent subscriptions.
     addOnNetworkStateChangedListener(listener: (state: TestNetworkState) => void) {
-      networkInfoHarness.stateListeners.add(listener)
-      return { remove: () => networkInfoHarness.stateListeners.delete(listener) }
+      const entry: StateListenerEntry = { listener }
+      networkInfoHarness.stateListeners.add(entry)
+      return {
+        remove: () => {
+          networkInfoHarness.listenerRemoveCalls += 1
+          networkInfoHarness.stateListeners.delete(entry)
+        },
+      }
     },
   },
 })
 
 export function resetNetworkInfoHarness() {
   networkInfoHarness.initializeCalls = 0
+  networkInfoHarness.airplaneModeCalls = 0
+  networkInfoHarness.listenerRemoveCalls = 0
   networkInfoHarness.networkState = { type: 'WIFI', isConnected: true, isInternetReachable: true }
   networkInfoHarness.networkStateError = undefined
   networkInfoHarness.ipAddress = '192.168.1.42'
@@ -86,13 +109,31 @@ export function resetNetworkInfoHarness() {
   networkInfoHarness.stateListeners.clear()
 }
 
-// Platform.OS reads the hybrid class named 'core.Platform'. Another package's
-// preload may already have registered it (web-browser uses 'android'), so this
-// reuses the existing object instead of clobbering the registration. Tests
-// mutate `OS` and must restore the previous value afterwards.
-const hybridRegistry = (globalThis.__nitroTestHybridRegistry ??= new Map<string, object>())
-const registeredPlatform = hybridRegistry.get('core.Platform')
-export const platformHarness: { OS: 'ios' | 'android' } =
-  registeredPlatform !== undefined
-    ? (registeredPlatform as { OS: 'ios' | 'android' })
-    : registerHybridClassForTests('core.Platform', { OS: 'ios' })
+// Platform.select reads the hybrid class named 'core.Platform'. Another
+// package's preload may already have registered it (web-browser uses
+// 'android') or may re-register it later, so the harness resolves the current
+// registration on every access instead of capturing one object at import.
+function isPlatformRegistration(value: object): value is { OS: 'ios' | 'android' } {
+  return 'OS' in value && (value.OS === 'ios' || value.OS === 'android')
+}
+
+function registeredPlatform(): { OS: 'ios' | 'android' } {
+  const value = hybridRegistry.get('core.Platform')
+  if (value === undefined || !isPlatformRegistration(value)) {
+    throw new Error("test hybrid 'core.Platform' is not registered")
+  }
+  return value
+}
+
+if (!hybridRegistry.has('core.Platform')) {
+  registerHybridClassForTests('core.Platform', { OS: 'ios' })
+}
+
+export const platformHarness = {
+  get OS(): 'ios' | 'android' {
+    return registeredPlatform().OS
+  },
+  set OS(os: 'ios' | 'android') {
+    registeredPlatform().OS = os
+  },
+}

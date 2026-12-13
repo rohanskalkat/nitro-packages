@@ -15,6 +15,14 @@ export { type NetworkState, type NetworkStateEvent, NetworkStateType } from './N
  */
 export type NetworkSubscription = (() => void) & { remove: () => void }
 
+// `select` evaluates the registered `core.Platform` hybrid at call time rather
+// than the `Platform.OS` captured when nitro-ui-core initialized, so both the
+// availability gate and the error message agree — and tests can steer the
+// platform by mutating the registered hybrid.
+function platformOS(): 'ios' | 'android' {
+  return Platform.select({ ios: 'ios' as const, android: 'android' as const })
+}
+
 /**
  * Thrown when a `nitro-network-info` API is not available on the current
  * platform, matching expo-network's `UnavailabilityError` semantics.
@@ -23,7 +31,7 @@ export class UnavailabilityError extends Error {
   readonly code = 'ERR_UNAVAILABLE'
 
   constructor(methodName: string) {
-    super(`The method or property nitro-network-info.${methodName} is not available on ${Platform.OS}.`)
+    super(`The method or property nitro-network-info.${methodName} is not available on ${platformOS()}.`)
     this.name = 'UnavailabilityError'
   }
 }
@@ -33,7 +41,7 @@ export class UnavailabilityError extends Error {
  *
  * @example
  * ```ts
- * await Network.getNetworkStateAsync();
+ * await getNetworkStateAsync();
  * // {
  * //   type: NetworkStateType.WIFI,
  * //   isConnected: true,
@@ -42,7 +50,7 @@ export class UnavailabilityError extends Error {
  * ```
  */
 export async function getNetworkStateAsync(): Promise<NetworkState> {
-  return await NativeNetworkInfo.getNetworkState()
+  return NativeNetworkInfo.getNetworkState()
 }
 
 /**
@@ -51,12 +59,12 @@ export async function getNetworkStateAsync(): Promise<NetworkState> {
  *
  * @example
  * ```ts
- * await Network.getIpAddressAsync();
+ * await getIpAddressAsync();
  * // "192.168.32.44"
  * ```
  */
 export async function getIpAddressAsync(): Promise<string> {
-  return await NativeNetworkInfo.getIpAddress()
+  return NativeNetworkInfo.getIpAddress()
 }
 
 /**
@@ -65,18 +73,15 @@ export async function getIpAddressAsync(): Promise<string> {
  *
  * @example
  * ```ts
- * await Network.isAirplaneModeEnabledAsync();
+ * await isAirplaneModeEnabledAsync();
  * // false
  * ```
  */
 export async function isAirplaneModeEnabledAsync(): Promise<boolean> {
-  // `select` evaluates the platform at call time (rather than the
-  // module-cached `Platform.OS`) so the Android branch is reachable when the
-  // test harness mutates the registered `core.Platform` hybrid.
-  if (Platform.select({ ios: false, android: true }) !== true) {
+  if (platformOS() !== 'android') {
     throw new UnavailabilityError('isAirplaneModeEnabledAsync')
   }
-  return await NativeNetworkInfo.isAirplaneModeEnabled()
+  return NativeNetworkInfo.isAirplaneModeEnabled()
 }
 
 /**
@@ -101,7 +106,12 @@ export function addNetworkStateListener(
   listener: (event: NetworkStateEvent) => void,
 ): NetworkSubscription {
   const subscription = NativeNetworkInfo.addOnNetworkStateChangedListener(listener)
-  const remove = () => subscription.remove()
+  let active = true
+  const remove = (): void => {
+    if (!active) return
+    active = false
+    subscription.remove()
+  }
   return Object.assign(remove, { remove })
 }
 
@@ -120,10 +130,19 @@ export function useNetworkState(): NetworkState {
 
   useEffect(() => {
     let mounted = true
-    getNetworkStateAsync().then((state) => {
-      if (mounted) setNetworkState(state)
+    let receivedEvent = false
+    const unsubscribe = addNetworkStateListener((state) => {
+      if (!mounted) return
+      receivedEvent = true
+      setNetworkState(state)
     })
-    const unsubscribe = addNetworkStateListener((state) => setNetworkState(state))
+    getNetworkStateAsync()
+      .then((state) => {
+        // A listener event delivered before the initial fetch resolves is
+        // fresher, so a late resolution must not overwrite it.
+        if (mounted && !receivedEvent) setNetworkState(state)
+      })
+      .catch(() => {})
     return () => {
       mounted = false
       unsubscribe()

@@ -48,7 +48,7 @@ export const NetworkStateType = {
   VPN: 'VPN',
   /** Active network connection over another transport. */
   OTHER: 'OTHER',
-} as const
+} as const satisfies Record<NativeNetworkStateType, NativeNetworkStateType>
 
 export type NetworkStateType = (typeof NetworkStateType)[keyof typeof NetworkStateType]
 
@@ -57,6 +57,3 @@ export type NetworkStateType = (typeof NetworkStateType)[keyof typeof NetworkSta
  * `addNetworkStateListener`, matching expo-network's `NetworkStateEvent`.
  */
 export type NetworkStateEvent = NetworkState
-
-/** @hidden — maps the native state type union to the public enum values. */
-export type { NativeNetworkStateType }

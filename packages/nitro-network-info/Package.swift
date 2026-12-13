@@ -69,7 +69,8 @@ let package = Package(
       sources: swiftSources,
       cxxSettings: cxxSettings,
       swiftSettings: [
-        // UIKit implementations run synchronously on the host's main thread.
+        // Monitor/probe work runs on background queues; the generated Nitro
+        // bindings keep Swift 5 mode with relaxed concurrency checking.
         .swiftLanguageMode(.v5),
         .unsafeFlags(["-strict-concurrency=minimal"]),
         .enableUpcomingFeature("InternalImportsByDefault"),

@@ -48,8 +48,11 @@ import {
   getNetworkStateAsync,
   isAirplaneModeEnabledAsync,
   useNetworkState,
+  UnavailabilityError,
   NetworkStateType,
   type NetworkState,
+  type NetworkStateEvent,
+  type NetworkSubscription,
 } from 'nitro-network-info'
 ```
 
@@ -86,7 +89,8 @@ const airplaneMode = await isAirplaneModeEnabledAsync()
 ```
 
 Reads `Settings.Global.AIRPLANE_MODE_ON`. On iOS and macOS the promise rejects
-with an unavailability error, matching expo-network.
+with an `UnavailabilityError` (`error.code === 'ERR_UNAVAILABLE'`), matching
+expo-network.
 
 ### `addNetworkStateListener(listener)`
 
@@ -140,7 +144,44 @@ onlineManager.setEventListener((setOnline) =>
 - Android debounces rapid callback bursts (250 ms), and emits a `NONE` state
   immediately when the active network is lost — matching expo-network's fix
   for stale `isConnected` on Android 13+.
-- `WIMAX` is emitted only on Android; `CELLULAR` on macOS is impossible, so
-  macOS reports `WIFI`, `ETHERNET`, `VPN`, `OTHER`, or `UNKNOWN`.
+- Android reports `NONE`, `WIFI`, `CELLULAR`, `BLUETOOTH`, `ETHERNET`, `VPN`,
+  or `UNKNOWN` from `NetworkCapabilities` transports; Apple platforms report
+  `NONE`, `WIFI`, `CELLULAR` (e.g. iPhone tethering on macOS), `ETHERNET`, or
+  `UNKNOWN` — VPN and other interfaces map to `UNKNOWN`, matching expo-network.
+  `WIMAX` and `OTHER` stay in the enum for expo-network compatibility but are
+  never emitted.
 - The name is `nitro-network-info` (not `nitro-network`) because the bare
   `nitro-network` npm name is reserved as a placeholder by a third party.
+
+## Porting baseline
+
+- Upstream package: `expo-network@58.0.6`
+- Includes the upstream `onLost` stale-state fix (expo/expo#37972)
+- Target platforms: iOS 16+, macOS 13+, and Android API 26+
+
+## Testing
+
+Host unit tests run with:
+
+```sh
+bun test
+```
+
+End-to-end device tests live in `apps/example/__tests__/network-info.harness.ts`
+and exercise the real native implementation — live `NWPathMonitor` /
+`ConnectivityManager` state, listener delivery, and subscription teardown.
+Run them with:
+
+```sh
+bun run test:ios
+bun run test:android
+```
+
+macOS native builds are verified against SwiftPM (`swift build`); `apps/example`
+does not include a macOS harness target.
+
+## Attribution
+
+Substantial portions are adapted from Expo's MIT-licensed `expo-network`
+package. Copyright notices are retained in the repository license and adapted
+source files.
