@@ -19,6 +19,7 @@ import {
   type NetworkState,
 } from 'nitro-network-info'
 import { Platform } from 'nitro-ui-core'
+import { WebView, type WebViewRef } from 'nitro-web-view'
 import { LiquidGlassContainerView, LiquidGlassView, isLiquidGlassSupported } from 'nitro-ui-glass'
 import { createStackNavigator, NavigationContainer, useNavigation } from 'nitro-ui-navigation'
 import type { StackNavigationProp } from 'nitro-ui-navigation'
@@ -42,13 +43,14 @@ type RootStackParamList = {
   Compat: undefined
   WebBrowser: undefined
   NetworkInfo: undefined
+  WebView: undefined
 }
 
 type RootNavigationProp = StackNavigationProp<RootStackParamList>
 
 interface PackageCatalogItem {
-  id: 'nitro-compat' | 'nitro-web-browser' | 'nitro-network-info'
-  route: 'Compat' | 'WebBrowser' | 'NetworkInfo'
+  id: 'nitro-compat' | 'nitro-web-browser' | 'nitro-network-info' | 'nitro-web-view'
+  route: 'Compat' | 'WebBrowser' | 'NetworkInfo' | 'WebView'
   title: string
   subtitle: string
   badges: readonly string[]
@@ -83,6 +85,15 @@ const PACKAGES: readonly PackageCatalogItem[] = [
     badges: ['NetworkState', 'Listener', 'Airplane Mode'],
     accentLight: 0x2e7d32ff,
     accentDark: 0x69f0aeff,
+  },
+  {
+    id: 'nitro-web-view',
+    route: 'WebView',
+    title: 'WebView',
+    subtitle: 'Embedded WKWebView / android.webkit.WebView with navigation events and JavaScript evaluation.',
+    badges: ['Navigation', 'HTML', 'evaluateJavaScript'],
+    accentLight: 0x006874ff,
+    accentDark: 0x4fd8ebff,
   },
 ]
 
@@ -762,6 +773,60 @@ function NetworkInfoScreen() {
   )
 }
 
+function WebViewScreen() {
+  const theme = useThemePalette()
+  const webView = useRef<WebViewRef>(null)
+  const [source, setSource] = useState<'uri' | 'html'>('uri')
+  const [navState, setNavState] = useState('idle')
+  const { status: actionStatus, runAction } = useStatusRunner()
+
+  return (
+    <ScreenContainer>
+      <SurfaceGroup>
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
+            Preview
+          </Text>
+          <WebView
+            ref={webView}
+            uri={source === 'uri' ? 'https://example.com' : undefined}
+            html={source === 'html' ? '<html><head><title>nitro html</title></head><body><h1>Loaded from html prop</h1></body></html>' : undefined}
+            layout={{ height: 320 }}
+            onNavigationStateChange={(state) => {
+              setNavState(
+                `url=${state.url || '(none)'}\nloading=${state.loading} canGoBack=${state.canGoBack} title=${state.title || '(none)'}`,
+              )
+            }}
+            onError={(error) => setNavState(`error ${error.code}: ${error.description}`)}
+          />
+          <KeyValueRow label="navigation" value={navState} />
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
+            Actions
+          </Text>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
+            {actionStatus}
+          </Text>
+          <ButtonRow>
+            <ActionButton label="Load URL" onPress={() => setSource('uri')} />
+            <ActionButton label="Load HTML" variant="tonal" onPress={() => setSource('html')} />
+            <ActionButton label="Back" variant="tonal" onPress={() => webView.current?.goBack()} />
+            <ActionButton label="Forward" variant="tonal" onPress={() => webView.current?.goForward()} />
+            <ActionButton label="Reload" variant="tonal" onPress={() => webView.current?.reload()} />
+            <ActionButton label="Stop" variant="tonal" onPress={() => webView.current?.stopLoading()} />
+            <ActionButton
+              label="Evaluate document.title"
+              onPress={runAction('evaluateJavaScript', async () => webView.current?.evaluateJavaScript('document.title'))}
+            />
+          </ButtonRow>
+        </SurfaceCard>
+      </SurfaceGroup>
+    </ScreenContainer>
+  )
+}
+
 export function App() {
   return (
     <NavigationContainer>
@@ -785,6 +850,11 @@ export function App() {
           name="NetworkInfo"
           component={NetworkInfoScreen}
           options={{ title: 'nitro-network-info' }}
+        />
+        <Stack.Screen
+          name="WebView"
+          component={WebViewScreen}
+          options={{ title: 'nitro-web-view' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

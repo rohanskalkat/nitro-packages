@@ -1,0 +1,21 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": [
+    "webview"
+  ],
+  "apple": {
+    "moduleName": "NitroWebView"
+  },
+  "android": {
+    "namespace": [
+      "webview"
+    ],
+    "cxxLibName": "NitroWebView"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

@@ -21,6 +21,7 @@
     "nitro-ui-navigation": "0.6.1",
     "nitro-ui-renderer": "0.6.1",
     "nitro-web-browser": "workspace:*",
+    "nitro-web-view": "workspace:*",
     "react": "19.3.0"
   },
   "devDependencies": {
