@@ -296,7 +296,7 @@ function ActionButton({
       }}
       layout={{ paddingVertical: 11, paddingHorizontal: 16, alignItems: 'center' }}
     >
-      <Text color={labelColor} fontSize={14} fontWeight="semibold">
+      <Text color={labelColor} fontSize={14} fontWeight="semibold" numberOfLines={1} iosRenderer="core-text">
         {label}
       </Text>
     </View>
@@ -314,7 +314,7 @@ function Chip({ label }: { label: string }) {
       }}
       layout={{ paddingVertical: 4, paddingHorizontal: 10 }}
     >
-      <Text color={theme.badgeText} fontSize={12} fontWeight="medium">
+      <Text color={theme.badgeText} fontSize={12} fontWeight="medium" numberOfLines={1} iosRenderer="core-text">
         {label}
       </Text>
     </View>
@@ -337,7 +337,7 @@ function Field({
   const theme = useThemePalette()
   return (
     <View layout={{ gap: 6 }}>
-      <Text color={theme.textSecondary} fontSize={13} fontWeight="medium">
+      <Text color={theme.textSecondary} fontSize={13} fontWeight="medium" numberOfLines={1} iosRenderer="core-text">
         {label}
       </Text>
       <TextInput
@@ -359,10 +359,10 @@ function KeyValueRow({ label, value }: { label: string; value: string }) {
   const theme = useThemePalette()
   return (
     <View layout={{ gap: 2 }}>
-      <Text fontSize={12} fontWeight="medium" color={theme.textSecondary}>
+      <Text fontSize={12} fontWeight="medium" color={theme.textSecondary} numberOfLines={1} iosRenderer="core-text">
         {label}
       </Text>
-      <Text fontSize={14} color={theme.text}>
+      <Text fontSize={14} color={theme.text} iosRenderer="label">
         {value}
       </Text>
     </View>
@@ -409,10 +409,10 @@ function PackagesScreen() {
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Image image={logo} resizeMode="contain" layout={{ width: 64, height: 32 }} />
           <View layout={{ flex: 1, gap: 2 }}>
-            <Text fontSize={20} fontWeight="bold" color={theme.text}>
+            <Text fontSize={20} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
               Nitro Packages
             </Text>
-            <Text fontSize={13} color={theme.textSecondary}>
+            <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
               {`Select a package to test native capabilities (${Platform.OS})`}
             </Text>
           </View>
@@ -428,18 +428,20 @@ function PackagesScreen() {
                   fontSize={13}
                   fontWeight="semibold"
                   color={dark ? pkg.accentDark : pkg.accentLight}
+                  numberOfLines={1}
+                  iosRenderer="core-text"
                 >
                   {pkg.id}
                 </Text>
-                <Text fontSize={18} fontWeight="bold" color={theme.text}>
+                <Text fontSize={18} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
                   {pkg.title}
                 </Text>
               </View>
-              <Text fontSize={22} fontWeight="semibold" color={theme.textSecondary}>
+              <Text fontSize={22} fontWeight="semibold" color={theme.textSecondary} numberOfLines={1} iosRenderer="core-text">
                 {'›'}
               </Text>
             </View>
-            <Text fontSize={14} color={theme.textSecondary}>
+            <Text fontSize={14} color={theme.textSecondary} iosRenderer="label">
               {pkg.subtitle}
             </Text>
             <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -502,7 +504,7 @@ function CompatScreen() {
     <ScreenContainer>
       <SurfaceGroup>
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             AppState
           </Text>
           <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -514,7 +516,7 @@ function CompatScreen() {
         </SurfaceCard>
 
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Linking
           </Text>
           <KeyValueRow label="initialURL" value={initialUrl} />
@@ -523,10 +525,10 @@ function CompatScreen() {
         </SurfaceCard>
 
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Actions
           </Text>
-          <Text fontSize={13} color={theme.textSecondary}>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
             {actionStatus}
           </Text>
           <ButtonRow>
@@ -588,19 +590,19 @@ function WebBrowserScreen() {
     <ScreenContainer>
       <SurfaceGroup>
         <SurfaceCard>
-          <Text fontSize={12} fontWeight="medium" color={theme.textSecondary}>
+          <Text fontSize={12} fontWeight="medium" color={theme.textSecondary} numberOfLines={1} iosRenderer="core-text">
             Status
           </Text>
-          <Text color={theme.text} fontSize={13}>
+          <Text color={theme.text} fontSize={13} iosRenderer="label">
             {status}
           </Text>
         </SurfaceCard>
 
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Browser session
           </Text>
-          <Text fontSize={13} color={theme.textSecondary}>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
             Open the URL and close the system browser yourself to test cancellation. On iOS, auto-dismiss verifies programmatic dismissal.
           </Text>
           <Field label="Browser URL" defaultValue={browserUrl} onChange={setBrowserUrl} />
@@ -621,10 +623,10 @@ function WebBrowserScreen() {
 
         {Platform.OS === 'android' && (
           <SurfaceCard>
-            <Text fontSize={17} fontWeight="bold" color={theme.text}>
+            <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
               Custom Tabs service
             </Text>
-            <Text fontSize={13} color={theme.textSecondary}>
+            <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
               Prewarm browser services, hint likely URLs, or list packages supporting Custom Tabs.
             </Text>
             <ButtonRow>
@@ -649,10 +651,10 @@ function WebBrowserScreen() {
         )}
 
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Authentication session
           </Text>
-          <Text fontSize={13} color={theme.textSecondary}>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
             Open an auth URL and close it yourself, or test redirect completion using the redirect scheme.
           </Text>
           <Field label="Auth URL" defaultValue={authUrl} onChange={setAuthUrl} />
@@ -673,10 +675,10 @@ function WebBrowserScreen() {
         </SurfaceCard>
 
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Platform behavior
           </Text>
-          <Text fontSize={13} color={theme.textSecondary}>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
             {Platform.OS === 'android'
               ? 'On Android, openBrowserAsync resolves as opened after the Custom Tab launches. dismissBrowser is unsupported because Custom Tabs cannot be closed programmatically.'
               : 'On iOS, user-closing Safari resolves as cancel and programmatic dismissal resolves as dismiss. Custom Tabs service APIs are Android-only compatibility no-ops.'}
@@ -708,7 +710,7 @@ function NetworkInfoScreen() {
     <ScreenContainer>
       <SurfaceGroup>
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Current state
           </Text>
           <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -720,7 +722,7 @@ function NetworkInfoScreen() {
         </SurfaceCard>
 
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Events
           </Text>
           <KeyValueRow
@@ -730,10 +732,10 @@ function NetworkInfoScreen() {
         </SurfaceCard>
 
         <SurfaceCard>
-          <Text fontSize={17} fontWeight="bold" color={theme.text}>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
             Actions
           </Text>
-          <Text fontSize={13} color={theme.textSecondary}>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
             {actionStatus}
           </Text>
           <ButtonRow>
