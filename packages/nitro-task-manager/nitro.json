@@ -1,0 +1,21 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": [
+    "taskmanager"
+  ],
+  "apple": {
+    "moduleName": "NitroTaskManager"
+  },
+  "android": {
+    "namespace": [
+      "taskmanager"
+    ],
+    "cxxLibName": "NitroTaskManager"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

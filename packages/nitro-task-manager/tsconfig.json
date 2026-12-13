@@ -1,0 +1,12 @@
+{
+  "extends": "../../config/tsconfig.hermes.json",
+  "include": [
+    "src",
+    "tests"
+  ],
+  "compilerOptions": {
+    "types": [
+      "bun"
+    ]
+  }
+}

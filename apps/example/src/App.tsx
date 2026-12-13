@@ -18,6 +18,16 @@ import {
   useNetworkState,
   type NetworkState,
 } from 'nitro-network-info'
+import {
+  defineTask,
+  executeTaskAsync,
+  getRegisteredTasksAsync,
+  isAvailableAsync,
+  isTaskRegisteredAsync,
+  registerTaskAsync,
+  unregisterAllTasksAsync,
+  type TaskManagerTask,
+} from 'nitro-task-manager'
 import { Platform } from 'nitro-ui-core'
 import { LiquidGlassContainerView, LiquidGlassView, isLiquidGlassSupported } from 'nitro-ui-glass'
 import { createStackNavigator, NavigationContainer, useNavigation } from 'nitro-ui-navigation'
@@ -42,13 +52,14 @@ type RootStackParamList = {
   Compat: undefined
   WebBrowser: undefined
   NetworkInfo: undefined
+  TaskManager: undefined
 }
 
 type RootNavigationProp = StackNavigationProp<RootStackParamList>
 
 interface PackageCatalogItem {
-  id: 'nitro-compat' | 'nitro-web-browser' | 'nitro-network-info'
-  route: 'Compat' | 'WebBrowser' | 'NetworkInfo'
+  id: 'nitro-compat' | 'nitro-web-browser' | 'nitro-network-info' | 'nitro-task-manager'
+  route: 'Compat' | 'WebBrowser' | 'NetworkInfo' | 'TaskManager'
   title: string
   subtitle: string
   badges: readonly string[]
@@ -83,6 +94,15 @@ const PACKAGES: readonly PackageCatalogItem[] = [
     badges: ['NetworkState', 'Listener', 'Airplane Mode'],
     accentLight: 0x2e7d32ff,
     accentDark: 0x69f0aeff,
+  },
+  {
+    id: 'nitro-task-manager',
+    route: 'TaskManager',
+    title: 'Task Manager',
+    subtitle: 'Persistent background task registry and execution dispatch for producers and executors.',
+    badges: ['defineTask', 'Registry', 'executeTask'],
+    accentLight: 0xe65100ff,
+    accentDark: 0xffb74dff,
   },
 ]
 
@@ -762,6 +782,100 @@ function NetworkInfoScreen() {
   )
 }
 
+const DEMO_TASK_NAME = 'example-demo-task'
+const taskExecutionsLog: string[] = []
+
+defineTask(DEMO_TASK_NAME, (body) => {
+  taskExecutionsLog.push(
+    `${new Date().toISOString().slice(11, 19)} data=${JSON.stringify(body.data)} error=${body.error?.message ?? 'none'}`,
+  )
+  if (taskExecutionsLog.length > 20) taskExecutionsLog.splice(0, taskExecutionsLog.length - 20)
+})
+
+function TaskManagerScreen() {
+  const theme = useThemePalette()
+  const [tasks, setTasks] = useState<TaskManagerTask[]>([])
+  const [executions, setExecutions] = useState<string[]>([])
+  const { status: actionStatus, runAction } = useStatusRunner()
+
+  const refreshTasks = useCallback(async () => {
+    const registered = await getRegisteredTasksAsync()
+    setTasks(registered)
+    setExecutions([...taskExecutionsLog.slice(-6)])
+    return registered.length
+  }, [])
+  useEffect(() => {
+    void refreshTasks()
+  }, [refreshTasks])
+
+  return (
+    <ScreenContainer>
+      <SurfaceGroup>
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
+            Registered tasks
+          </Text>
+          <KeyValueRow
+            label="registry"
+            value={tasks.map((task) => `${task.taskName} (${task.taskType})`).join('\n') || 'none'}
+          />
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
+            Executions
+          </Text>
+          <KeyValueRow label="log" value={executions.join('\n') || 'none yet'} />
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
+            Actions
+          </Text>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
+            {actionStatus}
+          </Text>
+          <ButtonRow>
+            <ActionButton
+              label="Register demo task"
+              onPress={runAction('registerTask', async () => {
+                await registerTaskAsync(DEMO_TASK_NAME, 'example', { demo: true })
+                return refreshTasks()
+              })}
+            />
+            <ActionButton
+              label="Execute demo task"
+              variant="tonal"
+              onPress={runAction('executeTask', async () => {
+                await executeTaskAsync(DEMO_TASK_NAME, { from: 'example-app' })
+                return refreshTasks()
+              })}
+            />
+            <ActionButton
+              label="Is available?"
+              variant="tonal"
+              onPress={runAction('isAvailable', () => isAvailableAsync())}
+            />
+            <ActionButton
+              label="Is registered?"
+              variant="tonal"
+              onPress={runAction('isTaskRegistered', () => isTaskRegisteredAsync(DEMO_TASK_NAME))}
+            />
+            <ActionButton
+              label="Unregister all"
+              variant="tonal"
+              onPress={runAction('unregisterAllTasks', async () => {
+                await unregisterAllTasksAsync()
+                return refreshTasks()
+              })}
+            />
+          </ButtonRow>
+        </SurfaceCard>
+      </SurfaceGroup>
+    </ScreenContainer>
+  )
+}
+
 export function App() {
   return (
     <NavigationContainer>
@@ -785,6 +899,11 @@ export function App() {
           name="NetworkInfo"
           component={NetworkInfoScreen}
           options={{ title: 'nitro-network-info' }}
+        />
+        <Stack.Screen
+          name="TaskManager"
+          component={TaskManagerScreen}
+          options={{ title: 'nitro-task-manager' }}
         />
       </Stack.Navigator>
     </NavigationContainer>
