@@ -13,6 +13,7 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroWebView/private/JWebViewErrorKind.hpp>
 
 namespace margelo::nitro::webview {
 
@@ -22,10 +23,10 @@ namespace margelo::nitro::webview {
   struct JWebViewError final : public jni::JavaClass<JWebViewError> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/webview/WebViewError;";
 
-    static jni::local_ref<JWebViewError> create(jni::alias_ref<jni::JString> url, jni::alias_ref<jni::JString> description, jdouble code) {
+    static jni::local_ref<JWebViewError> create(jni::alias_ref<jni::JString> url, jni::alias_ref<jni::JString> description, jdouble code, jni::alias_ref<JWebViewErrorKind> kind) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JWebViewError(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jdouble)>("fromCpp");
-      return create(clazz, url, description, code);
+      static const auto create = clazz->getStaticMethod<JWebViewError(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jdouble, jni::alias_ref<JWebViewErrorKind>)>("fromCpp");
+      return create(clazz, url, description, code, kind);
     }
 
     jni::local_ref<jni::JString> getUrl() const {
@@ -40,6 +41,11 @@ namespace margelo::nitro::webview {
 
     jdouble getCode() const {
       static const auto field = javaClassStatic()->getField<jdouble>("code");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JWebViewErrorKind> getKind() const {
+      static const auto field = javaClassStatic()->getField<JWebViewErrorKind>("kind");
       return getFieldValue(field);
     }
   };

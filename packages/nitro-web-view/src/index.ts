@@ -1,3 +1,11 @@
-export { WebView, type WebViewProps } from './WebView'
-export type { WebView as WebViewRef } from './specs/WebView.nitro'
-export type { WebViewError, WebViewNavigationState } from './specs/WebView.nitro'
+export {
+  WebView,
+  type WebViewProps,
+  type WebViewRef,
+  type WebViewSourceProps,
+} from "./WebView";
+export type {
+  WebViewError,
+  WebViewErrorKind,
+  WebViewNavigationState,
+} from "./specs/WebView.nitro";

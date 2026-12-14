@@ -53,4 +53,5 @@
 #include <NitroModules/JSIConverter+SwiftString.hpp>
 #include <NitroModules/Promise.hpp>
 #include <NitroWebView/private/WebViewNavigationState-Swift.hpp>
+#include <NitroWebView/private/WebViewErrorKind-Swift.hpp>
 #include <NitroWebView/private/WebViewError-Swift.hpp>

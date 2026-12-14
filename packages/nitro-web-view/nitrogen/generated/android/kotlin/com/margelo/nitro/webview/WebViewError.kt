@@ -25,7 +25,10 @@ data class WebViewError(
   val description: String,
   @DoNotStrip
   @Keep
-  val code: Double
+  val code: Double,
+  @DoNotStrip
+  @Keep
+  val kind: WebViewErrorKind
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
@@ -33,12 +36,14 @@ data class WebViewError(
     return this.url == other.url
       && this.description == other.description
       && this.code.toBits() == other.code.toBits()
+      && this.kind == other.kind
   }
 
   override fun hashCode(): Int {
     var result = this.url.hashCode()
     result = 31 * result + this.description.hashCode()
     result = 31 * result + this.code.hashCode()
+    result = 31 * result + this.kind.hashCode()
     return result
   }
 
@@ -50,8 +55,8 @@ data class WebViewError(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(url: String, description: String, code: Double): WebViewError {
-      return WebViewError(url, description, code)
+    private fun fromCpp(url: String, description: String, code: Double, kind: WebViewErrorKind): WebViewError {
+      return WebViewError(url, description, code, kind)
     }
   }
 }

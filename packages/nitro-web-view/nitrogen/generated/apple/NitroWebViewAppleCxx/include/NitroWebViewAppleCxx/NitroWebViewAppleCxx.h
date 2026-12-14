@@ -42,6 +42,8 @@ namespace swift { class String; }
 #include <NitroModules/Promise.hpp>
 // Forward declaration of `WebViewNavigationState` to properly resolve imports.
 namespace NitroWebView { class WebViewNavigationState; }
+// Forward declaration of `WebViewErrorKind` to properly resolve imports.
+namespace NitroWebView { class WebViewErrorKind; }
 // Forward declaration of `WebViewError` to properly resolve imports.
 namespace NitroWebView { class WebViewError; }
 #include <NitroModules/HybridObject.hpp>

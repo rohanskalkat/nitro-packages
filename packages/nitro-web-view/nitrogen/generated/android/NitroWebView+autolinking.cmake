@@ -17,6 +17,7 @@ target_sources(NitroWebView PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_WebViewNavigationState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridWebViewSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JWebViewError.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JWebViewErrorKind.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JWebViewNavigationState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/NitroWebViewCxxModule.cpp"
 )

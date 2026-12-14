@@ -13,16 +13,18 @@ public struct WebViewError: Equatable, Hashable, Sendable {
   public let url: String
   public let description: String
   public let code: Double
+  public let kind: WebViewErrorKind
 
-  public init(url: String, description: String, code: Double) {
+  public init(url: String, description: String, code: Double, kind: WebViewErrorKind) {
     self.url = url
     self.description = description
     self.code = code
+    self.kind = kind
   }
 
   @_spi(NitroCxx)
-  public static func init_cxx(_ url: String, _ description: String, _ code: Double) -> Self {
-    return Self(url: url, description: description, code: code)
+  public static func init_cxx(_ url: String, _ description: String, _ code: Double, _ kind: WebViewErrorKind) -> Self {
+    return Self(url: url, description: description, code: code, kind: kind)
   }
 
   @_spi(NitroCxx)
@@ -38,5 +40,10 @@ public struct WebViewError: Equatable, Hashable, Sendable {
   @_spi(NitroCxx)
   public borrowing func getCode_cxx() -> Double {
     return self.code
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getKind_cxx() -> WebViewErrorKind {
+    return self.kind
   }
 }

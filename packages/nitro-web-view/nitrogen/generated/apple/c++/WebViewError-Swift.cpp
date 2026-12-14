@@ -13,7 +13,7 @@ namespace margelo::nitro {
 
   ::NitroWebView::WebViewError JSIConverter<::NitroWebView::WebViewError>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return ::NitroWebView::WebViewError::init_cxx(JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))), JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "code"))));
+    return ::NitroWebView::WebViewError::init_cxx(JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))), JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "code"))), JSIConverter<::NitroWebView::WebViewErrorKind>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "kind"))));
   }
 
   jsi::Value JSIConverter<::NitroWebView::WebViewError>::toJSI(jsi::Runtime& runtime, const ::NitroWebView::WebViewError& value) {
@@ -21,6 +21,7 @@ namespace margelo::nitro {
     object.setProperty(runtime, PropNameIDCache::get(runtime, "url"), JSIConverter<swift::String>::toJSI(runtime, value.getUrl_cxx()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "description"), JSIConverter<swift::String>::toJSI(runtime, value.getDescription_cxx()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "code"), JSIConverter<double>::toJSI(runtime, value.getCode_cxx()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "kind"), JSIConverter<::NitroWebView::WebViewErrorKind>::toJSI(runtime, value.getKind_cxx()));
     return object;
   }
 
@@ -28,7 +29,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))) && JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "code")));
+    return JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))) && JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "code"))) && JSIConverter<::NitroWebView::WebViewErrorKind>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "kind")));
   }
 
 } // namespace margelo::nitro

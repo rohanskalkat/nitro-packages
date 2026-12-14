@@ -1,16 +1,10 @@
 {
   "name": "example",
-  "modules": [
-    "Modules/*",
-    "node_modules/nitro-ui-glass"
-  ],
+  "modules": ["Modules/*", "node_modules/nitro-ui-glass"],
   "harness": {
     "servers": [
       {
-        "command": [
-          "bun",
-          "test-server/server.ts"
-        ],
+        "command": ["bun", "test-server/server.ts"],
         "port": 9876
       }
     ]

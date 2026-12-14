@@ -39,7 +39,7 @@ func userHeaderSearchPaths(relativeTo targetPath: String) -> [CXXSetting] {
 // Bare-host integration. Nitrogen generates the bindings; this manifest owns the targets.
 let package = Package(
   name: name,
-  platforms: [.iOS(.v16), .macOS(.v13)],
+  platforms: [.iOS(.v16)],
   products: [
     .library(name: name, targets: ["\(name)Cxx", name, "\(name)SwiftBridge"])
   ],
@@ -71,7 +71,7 @@ let package = Package(
       sources: swiftSources,
       cxxSettings: cxxSettings,
       swiftSettings: [
-        // Execution dispatch runs on background queues; the generated Nitro
+        // WKWebView work is confined to the main thread; the generated Nitro
         // bindings keep Swift 5 mode with relaxed concurrency checking.
         .swiftLanguageMode(.v5),
         .unsafeFlags(["-strict-concurrency=minimal"]),

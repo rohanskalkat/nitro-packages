@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react'
-import { Platform } from 'nitro-ui-core'
+import { useEffect, useState } from "react";
+import { Platform } from "nitro-ui-core";
 
-import { NativeNetworkInfo } from './native'
-import type { NetworkState, NetworkStateEvent } from './Network.types'
+import { NativeNetworkInfo } from "./native";
+import type { NetworkState, NetworkStateEvent } from "./Network.types";
 
-export { type NetworkState, type NetworkStateEvent, NetworkStateType } from './Network.types'
+export {
+  type NetworkState,
+  type NetworkStateEvent,
+  NetworkStateType,
+} from "./Network.types";
 
 /**
  * Subscription returned by `addNetworkStateListener`. It is both callable
@@ -13,14 +17,14 @@ export { type NetworkState, type NetworkStateEvent, NetworkStateType } from './N
  * drops straight into TanStack Query's `onlineManager.setEventListener`, which
  * expects an unsubscribe function.
  */
-export type NetworkSubscription = (() => void) & { remove: () => void }
+export type NetworkSubscription = (() => void) & { remove: () => void };
 
 // `select` evaluates the registered `core.Platform` hybrid at call time rather
 // than the `Platform.OS` captured when nitro-ui-core initialized, so both the
 // availability gate and the error message agree — and tests can steer the
 // platform by mutating the registered hybrid.
-function platformOS(): 'ios' | 'android' {
-  return Platform.select({ ios: 'ios' as const, android: 'android' as const })
+function platformOS(): "ios" | "android" {
+  return Platform.select({ ios: "ios" as const, android: "android" as const });
 }
 
 /**
@@ -28,11 +32,13 @@ function platformOS(): 'ios' | 'android' {
  * platform, matching expo-network's `UnavailabilityError` semantics.
  */
 export class UnavailabilityError extends Error {
-  readonly code = 'ERR_UNAVAILABLE'
+  readonly code = "ERR_UNAVAILABLE";
 
   constructor(methodName: string) {
-    super(`The method or property nitro-network-info.${methodName} is not available on ${platformOS()}.`)
-    this.name = 'UnavailabilityError'
+    super(
+      `The method or property nitro-network-info.${methodName} is not available on ${platformOS()}.`,
+    );
+    this.name = "UnavailabilityError";
   }
 }
 
@@ -50,7 +56,7 @@ export class UnavailabilityError extends Error {
  * ```
  */
 export async function getNetworkStateAsync(): Promise<NetworkState> {
-  return NativeNetworkInfo.getNetworkState()
+  return NativeNetworkInfo.getNetworkState();
 }
 
 /**
@@ -64,7 +70,7 @@ export async function getNetworkStateAsync(): Promise<NetworkState> {
  * ```
  */
 export async function getIpAddressAsync(): Promise<string> {
-  return NativeNetworkInfo.getIpAddress()
+  return NativeNetworkInfo.getIpAddress();
 }
 
 /**
@@ -78,10 +84,10 @@ export async function getIpAddressAsync(): Promise<string> {
  * ```
  */
 export async function isAirplaneModeEnabledAsync(): Promise<boolean> {
-  if (platformOS() !== 'android') {
-    throw new UnavailabilityError('isAirplaneModeEnabledAsync')
+  if (platformOS() !== "android") {
+    throw new UnavailabilityError("isAirplaneModeEnabledAsync");
   }
-  return NativeNetworkInfo.isAirplaneModeEnabled()
+  return NativeNetworkInfo.isAirplaneModeEnabled();
 }
 
 /**
@@ -105,14 +111,15 @@ export async function isAirplaneModeEnabledAsync(): Promise<boolean> {
 export function addNetworkStateListener(
   listener: (event: NetworkStateEvent) => void,
 ): NetworkSubscription {
-  const subscription = NativeNetworkInfo.addOnNetworkStateChangedListener(listener)
-  let active = true
+  const subscription =
+    NativeNetworkInfo.addOnNetworkStateChangedListener(listener);
+  let active = true;
   const remove = (): void => {
-    if (!active) return
-    active = false
-    subscription.remove()
-  }
-  return Object.assign(remove, { remove })
+    if (!active) return;
+    active = false;
+    subscription.remove();
+  };
+  return Object.assign(remove, { remove });
 }
 
 /**
@@ -126,28 +133,28 @@ export function addNetworkStateListener(
  * ```
  */
 export function useNetworkState(): NetworkState {
-  const [networkState, setNetworkState] = useState<NetworkState>({})
+  const [networkState, setNetworkState] = useState<NetworkState>({});
 
   useEffect(() => {
-    let mounted = true
-    let receivedEvent = false
+    let mounted = true;
+    let receivedEvent = false;
     const unsubscribe = addNetworkStateListener((state) => {
-      if (!mounted) return
-      receivedEvent = true
-      setNetworkState(state)
-    })
+      if (!mounted) return;
+      receivedEvent = true;
+      setNetworkState(state);
+    });
     getNetworkStateAsync()
       .then((state) => {
         // A listener event delivered before the initial fetch resolves is
         // fresher, so a late resolution must not overwrite it.
-        if (mounted && !receivedEvent) setNetworkState(state)
+        if (mounted && !receivedEvent) setNetworkState(state);
       })
-      .catch(() => {})
+      .catch(() => {});
     return () => {
-      mounted = false
-      unsubscribe()
-    }
-  }, [])
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
 
-  return networkState
+  return networkState;
 }

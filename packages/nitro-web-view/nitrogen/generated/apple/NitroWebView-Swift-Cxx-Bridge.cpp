@@ -14,6 +14,7 @@
 #include <NitroWebView/private/WebViewNavigationState-Swift.hpp>
 #include <NitroModules/Callback.hpp>
 #include <NitroModules/SwiftResult.hpp>
+#include <NitroWebView/private/WebViewErrorKind-Swift.hpp>
 #include <NitroWebView/private/WebViewError-Swift.hpp>
 
 namespace margelo::nitro::webview::swift_bridge {
