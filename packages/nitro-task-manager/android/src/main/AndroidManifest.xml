@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- The provider runs before any Activity, Service, Worker, or
+             BroadcastReceiver so the registry has an application context even
+             when the process starts headlessly. -->
+        <provider
+            android:name="com.margelo.nitro.taskmanager.TaskManagerInitProvider"
+            android:authorities="${applicationId}.nitro-taskmanager.init"
+            android:exported="false" />
+    </application>
+</manifest>

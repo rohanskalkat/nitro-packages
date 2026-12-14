@@ -1,6 +1,6 @@
 internal import Dispatch
 internal import Foundation
-internal import NitroModules
+public import NitroModules
 
 #if os(iOS)
   internal import UIKit
@@ -10,7 +10,7 @@ internal import NitroModules
 /// from expo-task-manager. Registrations persist in `UserDefaults` so they
 /// survive app restarts; executions hold a background assertion until
 /// JavaScript calls `finishTask` or the assertion window expires.
-final class HybridTaskManager: HybridTaskManagerSpec {
+public final class HybridTaskManager: HybridTaskManagerSpec {
   private struct ListenerEntry {
     let id: Foundation.UUID
     let callback: any Callback<(NativeTaskExecution), Void>
@@ -25,21 +25,22 @@ final class HybridTaskManager: HybridTaskManagerSpec {
 
   private final class PendingExecution {
     let promise: any Promise<Void>
-    var timeout: DispatchWorkItem?
+    let timeout: DispatchWorkItem
     // Guarded by stateLock: set when the execution is removed from
     // pendingExecutions, so a later background-assertion begin can end
     // immediately instead of leaking.
     var finished = false
     #if os(iOS)
-      /// Guarded by stateLock.
+      /// Guarded by stateLock; invalidated only when the task is ended.
       var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
     #elseif os(macOS)
       /// Guarded by stateLock.
       var activity: NSObjectProtocol?
     #endif
 
-    init(promise: any Promise<Void>) {
+    init(promise: any Promise<Void>, timeout: DispatchWorkItem) {
       self.promise = promise
+      self.timeout = timeout
     }
   }
 
@@ -56,31 +57,40 @@ final class HybridTaskManager: HybridTaskManagerSpec {
 
   // MARK: - Lifecycle & Runtime Reset
 
-  static func initialize() throws {
+  public static func initialize() throws {
     stateLock.lock()
     listeners.removeAll()
-    let executionIds = Array(pendingExecutions.keys)
+    // Mark every pending execution finished and detach them under the lock so a
+    // queued dispatch or beginBackgroundTask block can never observe one as
+    // live, then settle them outside the lock.
+    let stale = Array(pendingExecutions.values)
+    pendingExecutions.removeAll()
+    stale.forEach { $0.finished = true }
     stateLock.unlock()
-    // finishExecution removes the entry, marks it finished, releases the
-    // background assertion, and resolves the stale-runtime promise.
-    executionIds.forEach { finishExecution($0) }
+    stale.forEach { settleFinishedExecution($0) }
   }
 
   // MARK: - Registry
 
-  static func isAvailable() throws -> any Promise<Bool> {
+  public static func isAvailable() throws -> any Promise<Bool> {
     return .resolved(with: true)
   }
 
-  static func registerTask(name: String, consumer: String, options: AnyJSON) throws
+  public static func registerTask(name: String, consumer: String, options: AnyJSON) throws
     -> any Promise<Void>
   {
     guard !name.isEmpty else {
       return .rejected(with: RuntimeError("Task name must not be empty."))
     }
+    // Native producers can hand in malformed AnyJSON; persisting it would
+    // poison the whole registry at the JSI bridge on the next read.
+    guard let optionsJSON = String(data: options.data, encoding: .utf8),
+      (try? JSONSerialization.jsonObject(with: options.data, options: .fragmentsAllowed)) != nil
+    else {
+      return .rejected(with: RuntimeError("Task options must contain valid JSON."))
+    }
     stateLock.lock()
     loadTasksLocked()
-    let optionsJSON = String(decoding: options.data, as: UTF8.self)
     let stored = optionsJSON == "null" ? nil : optionsJSON
     if let index = registeredTasks.firstIndex(where: { $0.name == name }) {
       registeredTasks[index] = RegisteredTask(name: name, consumer: consumer, optionsJSON: stored)
@@ -92,7 +102,7 @@ final class HybridTaskManager: HybridTaskManagerSpec {
     return .resolved()
   }
 
-  static func unregisterTask(name: String) throws -> any Promise<Void> {
+  public static func unregisterTask(name: String) throws -> any Promise<Void> {
     stateLock.lock()
     loadTasksLocked()
     registeredTasks.removeAll { $0.name == name }
@@ -101,7 +111,7 @@ final class HybridTaskManager: HybridTaskManagerSpec {
     return .resolved()
   }
 
-  static func unregisterAllTasks() throws -> any Promise<Void> {
+  public static func unregisterAllTasks() throws -> any Promise<Void> {
     stateLock.lock()
     loadTasksLocked()
     registeredTasks.removeAll()
@@ -110,21 +120,21 @@ final class HybridTaskManager: HybridTaskManagerSpec {
     return .resolved()
   }
 
-  static func getRegisteredTasks() throws -> any Promise<[NativeTaskManagerTask]> {
+  public static func getRegisteredTasks() throws -> any Promise<[NativeTaskManagerTask]> {
     stateLock.lock()
     loadTasksLocked()
     let tasks = registeredTasks.map {
       NativeTaskManagerTask(
         name: $0.name,
         consumer: $0.consumer,
-        options: $0.optionsJSON.map { AnyJSON(data: Data($0.utf8)) }
+        options: AnyJSON(data: Data(($0.optionsJSON ?? "null").utf8))
       )
     }
     stateLock.unlock()
     return .resolved(with: tasks)
   }
 
-  static func getTaskOptions(name: String) throws -> any Promise<AnyJSON> {
+  public static func getTaskOptions(name: String) throws -> any Promise<AnyJSON> {
     stateLock.lock()
     loadTasksLocked()
     let options = registeredTasks.first(where: { $0.name == name })?.optionsJSON
@@ -132,7 +142,7 @@ final class HybridTaskManager: HybridTaskManagerSpec {
     return .resolved(with: AnyJSON(data: Data((options ?? "null").utf8)))
   }
 
-  static func isTaskRegistered(name: String) throws -> any Promise<Bool> {
+  public static func isTaskRegistered(name: String) throws -> any Promise<Bool> {
     stateLock.lock()
     loadTasksLocked()
     let registered = registeredTasks.contains { $0.name == name }
@@ -142,9 +152,16 @@ final class HybridTaskManager: HybridTaskManagerSpec {
 
   // MARK: - Execution
 
-  static func executeTask(name: String, data: AnyJSON, error: String?) throws
+  public static func executeTask(name: String, data: AnyJSON, error: String?) throws
     -> any Promise<Void>
   {
+    // AnyJSON stores raw JSON; malformed data would throw inside the JSI
+    // conversion, leave the listener uncalled, and hang for the timeout.
+    guard String(data: data.data, encoding: .utf8) != nil,
+      (try? JSONSerialization.jsonObject(with: data.data, options: .fragmentsAllowed)) != nil
+    else {
+      return .rejected(with: RuntimeError("Task execution data must contain valid JSON."))
+    }
     stateLock.lock()
     loadTasksLocked()
     guard let task = registeredTasks.first(where: { $0.name == name }) else {
@@ -158,28 +175,38 @@ final class HybridTaskManager: HybridTaskManagerSpec {
     nextExecutionId += 1
     let executionId = nextExecutionId
     let promise: any Promise<Void> = .pending()
-    let pending = PendingExecution(promise: promise)
+    let timeout = DispatchWorkItem { finishExecution(executionId) }
+    let pending = PendingExecution(promise: promise, timeout: timeout)
     #if os(macOS)
       pending.activity = ProcessInfo.processInfo.beginActivity(
         options: .userInitiated,
         reason: "nitro-task-manager task \(name)"
       )
     #endif
-    let timeout = DispatchWorkItem { finishExecution(executionId) }
-    pending.timeout = timeout
     pendingExecutions[executionId] = pending
     stateLock.unlock()
 
     #if os(iOS)
       // `beginBackgroundTask` must run on the main queue. If the execution
-      // finished before the block runs, end the task immediately so the
-      // assertion cannot leak.
+      // finished before the block runs, no assertion is started at all; if it
+      // finishes after begin but before the id is stored, it is ended inline.
       DispatchQueue.main.async {
+        stateLock.lock()
+        let alreadyFinished = pending.finished
+        stateLock.unlock()
+        guard !alreadyFinished else { return }
+
         let taskID = UIApplication.shared.beginBackgroundTask(
           withName: "nitro-task-manager.\(name)"
         ) {
+          // UIKit requires the expiration handler to end the assertion
+          // synchronously before returning, even if the execution already
+          // finished on another thread.
           finishExecution(executionId)
+          endBackgroundTaskOnMain(pending)
         }
+        guard taskID != .invalid else { return }
+
         stateLock.lock()
         if pending.finished {
           stateLock.unlock()
@@ -194,6 +221,12 @@ final class HybridTaskManager: HybridTaskManagerSpec {
     DispatchQueue.main.asyncAfter(deadline: .now() + executionTimeout, execute: timeout)
     DispatchQueue.main.async {
       stateLock.lock()
+      // initialize() may have resolved and removed this execution between the
+      // post and now; do not deliver stale executions to a new runtime.
+      guard !pending.finished else {
+        stateLock.unlock()
+        return
+      }
       let entries = listeners
       stateLock.unlock()
       if entries.isEmpty {
@@ -212,7 +245,7 @@ final class HybridTaskManager: HybridTaskManagerSpec {
     return promise
   }
 
-  static func addOnExecuteTaskListener(
+  public static func addOnExecuteTaskListener(
     listener: any Callback<(NativeTaskExecution), Void>
   ) throws -> ListenerSubscription {
     let id = Foundation.UUID()
@@ -227,8 +260,11 @@ final class HybridTaskManager: HybridTaskManagerSpec {
       })
   }
 
-  static func finishTask(executionId: Double) throws {
-    finishExecution(Int(executionId))
+  public static func finishTask(executionId: Double) throws {
+    // NaN, infinities, out-of-range, and fractional ids cannot map to an
+    // execution; Int(exactly:) avoids the trap Int(_:) would raise.
+    guard let id = Int(exactly: executionId) else { return }
+    finishExecution(id)
   }
 
   private static func finishExecution(_ executionId: Int) {
@@ -237,34 +273,28 @@ final class HybridTaskManager: HybridTaskManagerSpec {
       stateLock.unlock()
       return
     }
-    finishLocked(pending)
+    pending.finished = true
+    stateLock.unlock()
+    settleFinishedExecution(pending)
   }
 
-  // Callers must hold stateLock and have already removed the execution from
-  // pendingExecutions. Releases the timeout and the background assertion, then
-  // resolves the producer's promise.
-  private static func finishLocked(_ pending: PendingExecution) {
-    pending.finished = true
-    #if os(iOS)
-      let backgroundTaskID = pending.backgroundTaskID
-      pending.backgroundTaskID = .invalid
-    #elseif os(macOS)
+  /// Runs the teardown that must happen outside `stateLock`: timeout
+  /// cancellation, background assertion end, and promise resolution.
+  private static func settleFinishedExecution(_ pending: PendingExecution) {
+    #if os(macOS)
       let activity = pending.activity
       pending.activity = nil
     #endif
-    stateLock.unlock()
-
-    pending.timeout?.cancel()
+    pending.timeout.cancel()
     #if os(iOS)
-      if backgroundTaskID != .invalid {
-        // The expiration handler must end the task synchronously; end on the
-        // main queue immediately when we are already there.
-        if Thread.isMainThread {
-          UIApplication.shared.endBackgroundTask(backgroundTaskID)
-        } else {
-          DispatchQueue.main.async {
-            UIApplication.shared.endBackgroundTask(backgroundTaskID)
-          }
+      // The assertion is read-and-invalidated inside endBackgroundTaskOnMain
+      // at end time, so the expiration handler can still end it synchronously
+      // if it runs before this queued block.
+      if Thread.isMainThread {
+        endBackgroundTaskOnMain(pending)
+      } else {
+        DispatchQueue.main.async {
+          endBackgroundTaskOnMain(pending)
         }
       }
     #elseif os(macOS)
@@ -275,20 +305,40 @@ final class HybridTaskManager: HybridTaskManagerSpec {
     pending.promise.resolve(result: ())
   }
 
+  #if os(iOS)
+    /// Ends the pending execution's background assertion. Must run on the main
+    /// thread; the read-and-invalidate under `stateLock` makes double-ends
+    /// impossible.
+    private static func endBackgroundTaskOnMain(_ pending: PendingExecution) {
+      stateLock.lock()
+      let taskID = pending.backgroundTaskID
+      pending.backgroundTaskID = .invalid
+      stateLock.unlock()
+      if taskID != .invalid {
+        UIApplication.shared.endBackgroundTask(taskID)
+      }
+    }
+  #endif
+
   // MARK: - Persistence (UserDefaults, matching expo's durable registry)
 
   private static func loadTasksLocked() {
     guard !tasksLoaded else { return }
     tasksLoaded = true
-    guard let json = UserDefaults.standard.string(forKey: registryDefaultsKey),
-      let decoded = try? JSONDecoder().decode([RegisteredTask].self, from: Data(json.utf8))
+    guard let json = UserDefaults.standard.string(forKey: registryDefaultsKey) else { return }
+    guard let decoded = try? JSONDecoder().decode([RegisteredTask].self, from: Data(json.utf8))
     else {
-      if UserDefaults.standard.string(forKey: registryDefaultsKey) != nil {
-        print("HybridTaskManager: discarding corrupted task registry.")
-      }
+      print("HybridTaskManager: discarding corrupted task registry.")
       return
     }
-    registeredTasks = decoded
+    // Drop entries whose stored options are not valid JSON so a corrupted
+    // write cannot surface malformed AnyJSON at the bridge.
+    registeredTasks = decoded.filter { task in
+      guard let optionsJSON = task.optionsJSON else { return true }
+      return
+        (try? JSONSerialization.jsonObject(
+          with: Data(optionsJSON.utf8), options: .fragmentsAllowed)) != nil
+    }
   }
 
   private static func saveTasksLocked() {

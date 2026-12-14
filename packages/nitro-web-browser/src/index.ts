@@ -8,7 +8,7 @@ export {
   mayInitWithUrlAsync,
   maybeCompleteAuthSession,
   warmUpAsync,
-} from './WebBrowser'
+} from "./WebBrowser";
 export {
   type AuthSessionOpenOptions,
   type WebBrowserAuthSessionResult,
@@ -24,4 +24,4 @@ export {
   WebBrowserResultType,
   type WebBrowserWarmUpResult,
   type WebBrowserWindowFeatures,
-} from './WebBrowser.types'
+} from "./WebBrowser.types";

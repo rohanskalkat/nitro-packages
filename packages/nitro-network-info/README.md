@@ -53,13 +53,13 @@ import {
   type NetworkState,
   type NetworkStateEvent,
   type NetworkSubscription,
-} from 'nitro-network-info'
+} from "nitro-network-info";
 ```
 
 ### `getNetworkStateAsync()`
 
 ```ts
-const state = await getNetworkStateAsync()
+const state = await getNetworkStateAsync();
 // { type: 'WIFI', isConnected: true, isInternetReachable: true }
 ```
 
@@ -76,7 +76,7 @@ Returns a `NetworkState`:
 ### `getIpAddressAsync()`
 
 ```ts
-const ip = await getIpAddressAsync() // e.g. '192.168.1.42'
+const ip = await getIpAddressAsync(); // e.g. '192.168.1.42'
 ```
 
 Returns the device's current IPv4 address, or `'0.0.0.0'` when none is
@@ -85,7 +85,7 @@ available.
 ### `isAirplaneModeEnabledAsync()` — Android only
 
 ```ts
-const airplaneMode = await isAirplaneModeEnabledAsync()
+const airplaneMode = await isAirplaneModeEnabledAsync();
 ```
 
 Reads `Settings.Global.AIRPLANE_MODE_ON`. On iOS and macOS the promise rejects
@@ -97,8 +97,8 @@ expo-network.
 ```ts
 const subscription = addNetworkStateListener((state) => {
   // state: NetworkState — fired on every connectivity change
-})
-subscription.remove() // or: subscription()
+});
+subscription.remove(); // or: subscription()
 ```
 
 The returned subscription is **both** a callable unsubscribe function and an
@@ -117,8 +117,8 @@ React hook returning the current `NetworkState`, updated on every change:
 
 ```tsx
 function Screen() {
-  const state = useNetworkState()
-  return <Text>{state.isConnected ? 'online' : 'offline'}</Text>
+  const state = useNetworkState();
+  return <Text>{state.isConnected ? "online" : "offline"}</Text>;
 }
 ```
 
@@ -129,12 +129,12 @@ the subscription returned by `addNetworkStateListener` is already the
 unsubscribe function `setEventListener` expects:
 
 ```ts
-import { onlineManager } from '@tanstack/react-query'
-import { addNetworkStateListener } from 'nitro-network-info'
+import { onlineManager } from "@tanstack/react-query";
+import { addNetworkStateListener } from "nitro-network-info";
 
 onlineManager.setEventListener((setOnline) =>
-  addNetworkStateListener((state) => setOnline(state.isConnected === true))
-)
+  addNetworkStateListener((state) => setOnline(state.isConnected === true)),
+);
 ```
 
 ## Notes

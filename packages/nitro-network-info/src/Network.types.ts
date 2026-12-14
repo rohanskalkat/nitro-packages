@@ -1,4 +1,4 @@
-import type { NativeNetworkStateType } from './specs/NetworkInfo.nitro'
+import type { NativeNetworkStateType } from "./specs/NetworkInfo.nitro";
 
 /**
  * The device's current network connection state, matching expo-network's
@@ -10,20 +10,20 @@ export type NetworkState = {
    * A [`NetworkStateType`](#networkstatetype) value representing the current
    * network connection type.
    */
-  type?: NetworkStateType
+  type?: NetworkStateType;
   /**
    * If there is an active network connection. Note that this does not mean
    * that internet is reachable.
    */
-  isConnected?: boolean
+  isConnected?: boolean;
   /**
    * If the internet is reachable with the currently active network connection.
    * On Android this requires `NET_CAPABILITY_INTERNET` plus
    * `NET_CAPABILITY_VALIDATED`. On iOS and macOS this always equals
    * `isConnected`, matching expo-network.
    */
-  isInternetReachable?: boolean
-}
+  isInternetReachable?: boolean;
+};
 
 /**
  * An enum of the different network connection types, matching expo-network's
@@ -31,29 +31,30 @@ export type NetworkState = {
  */
 export const NetworkStateType = {
   /** No active network connection detected. */
-  NONE: 'NONE',
+  NONE: "NONE",
   /** The connection type could not be determined. */
-  UNKNOWN: 'UNKNOWN',
+  UNKNOWN: "UNKNOWN",
   /** Active network connection over mobile data. */
-  CELLULAR: 'CELLULAR',
+  CELLULAR: "CELLULAR",
   /** Active network connection over Wi-Fi. */
-  WIFI: 'WIFI',
+  WIFI: "WIFI",
   /** Active network connection over Bluetooth. @platform android */
-  BLUETOOTH: 'BLUETOOTH',
+  BLUETOOTH: "BLUETOOTH",
   /** Active network connection over Ethernet. */
-  ETHERNET: 'ETHERNET',
+  ETHERNET: "ETHERNET",
   /** Active network connection over WiMAX. @platform android */
-  WIMAX: 'WIMAX',
+  WIMAX: "WIMAX",
   /** Active network connection over VPN. @platform android */
-  VPN: 'VPN',
+  VPN: "VPN",
   /** Active network connection over another transport. */
-  OTHER: 'OTHER',
-} as const satisfies Record<NativeNetworkStateType, NativeNetworkStateType>
+  OTHER: "OTHER",
+} as const satisfies Record<NativeNetworkStateType, NativeNetworkStateType>;
 
-export type NetworkStateType = (typeof NetworkStateType)[keyof typeof NetworkStateType]
+export type NetworkStateType =
+  (typeof NetworkStateType)[keyof typeof NetworkStateType];
 
 /**
  * The event delivered to listeners registered with
  * `addNetworkStateListener`, matching expo-network's `NetworkStateEvent`.
  */
-export type NetworkStateEvent = NetworkState
+export type NetworkStateEvent = NetworkState;

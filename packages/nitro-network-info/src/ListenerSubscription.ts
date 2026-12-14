@@ -1,3 +1,3 @@
 export interface ListenerSubscription {
-  remove: () => void
+  remove: () => void;
 }

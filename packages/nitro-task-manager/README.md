@@ -23,12 +23,29 @@ bun add nitro-task-manager
 ```
 
 `nitro-ui-core` and `nitro-ui-renderer` (`>=0.3.0`) are declared as peer
-dependencies and are already provided by NitroUI applications. `react` (`>=19`)
-is a peer dependency.
+dependencies and are already provided by NitroUI applications.
 
 After installing, run the normal NitroUI preparation and native build commands
 for your target platform (`nitro-ui prepare`, `nitro-ui ios`, `nitro-ui
 android`, or your macOS desktop build).
+
+### Android headless launches
+
+NitroUI does not merge per-module library manifests, so Android apps that
+execute tasks from headless process launches (a `Service`, `Worker`, or
+`BroadcastReceiver` starting before any `Activity`) must declare the package's
+init provider in the **app's own** `AndroidManifest.xml`:
+
+```xml
+<provider
+    android:name="com.margelo.nitro.taskmanager.TaskManagerInitProvider"
+    android:authorities="${applicationId}.nitro-taskmanager.init"
+    android:exported="false" />
+```
+
+Without it, registry operations in a headless process can fail until the
+first activity attaches a context. Activity-driven flows need nothing extra:
+`TaskManagerActivityInitializer` attaches the context automatically.
 
 ## API
 
@@ -49,8 +66,9 @@ import {
   type TaskManagerTask,
   type TaskManagerTaskExecutor,
   type TaskManagerTaskExecutorBody,
+  type TaskManagerTaskExecutorBodyExecutionInfo,
   type TaskOptions,
-} from 'nitro-task-manager'
+} from "nitro-task-manager";
 ```
 
 ### `defineTask(taskName, taskExecutor)`
@@ -63,10 +81,10 @@ with `data`, `error` (`TaskManagerError | null`), and `executionInfo`
 (`taskName`, `taskType`, `executionId`).
 
 ```ts
-defineTask('background-sync', async ({ data, error }) => {
-  if (error) return
-  await sync(data)
-})
+defineTask("background-sync", async ({ data, error }) => {
+  if (error) return;
+  await sync(data);
+});
 ```
 
 ### `registerTaskAsync(taskName, taskType, options?)`
@@ -81,7 +99,8 @@ expo-task-manager's durable registrations. `taskType` identifies the producer
 Producer API: runs a registered task — delivers an execution to the defined
 executor and resolves when it finishes. Rejects if the task is not
 registered. Executions time out after ~30 seconds, matching the iOS
-background-task window; on iOS each execution holds a
+background-task window — a timed-out execution resolves like a completed one,
+and a late `finishTask` for it is ignored. On iOS each execution holds a
 `beginBackgroundTask` assertion (macOS uses a `ProcessInfo` activity) so the
 executor can finish its work while the app is backgrounded.
 
@@ -102,7 +121,25 @@ executor can finish its work while the app is backgrounded.
   code) use them directly. The same functions are available natively as
   `HybridTaskManager.registerTask`/`executeTask` for Swift/Kotlin producers.
 - Executions finish automatically when the executor settles instead of
-  requiring a `notifyTaskFinishedAsync` call.
+  requiring a `notifyTaskFinishedAsync` call. The settled value resolves as
+  `undefined` — executor return values (e.g. a background-fetch result) are
+  accepted for convenience but discarded, since no producer reads them.
+- A throwing or rejecting executor is logged via `console.error` and still
+  finishes the execution; producers cannot distinguish executor failure from
+  success.
+- An execution for a task with no defined executor is logged via
+  `console.warn` and resolved immediately. Executions dispatched before
+  `defineTask` runs (e.g. a cold background launch racing bundle evaluation)
+  are dropped the same way — there is no startup queue.
+- Execution bodies carry `executionId`/`taskType` instead of upstream's
+  `eventId`/`appState`, and `defineTask` is not generic over the payload type.
+
+## Testing
+
+`bun test` runs the unit suite against a test double for the native module.
+`bun run test:ios` / `bun run test:android` run the on-device harness, which
+exercises the real registry and dispatch against the example app's shared
+test server (`apps/example/test-server`).
 
 ## License
 

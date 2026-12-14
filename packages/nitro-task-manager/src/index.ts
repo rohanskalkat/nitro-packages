@@ -16,4 +16,4 @@ export {
   type TaskOptions,
   unregisterAllTasksAsync,
   unregisterTaskAsync,
-} from './TaskManager'
+} from "./TaskManager";

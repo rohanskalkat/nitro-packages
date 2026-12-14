@@ -27,26 +27,26 @@ After adding them, run the normal NitroUI preparation and native build commands 
 Open a browser:
 
 ```ts
-import { openBrowserAsync } from 'nitro-web-browser'
+import { openBrowserAsync } from "nitro-web-browser";
 
-await openBrowserAsync('https://nitro-ui.com', {
-  toolbarColor: '#ffffff',
-  controlsColor: '#007aff',
-})
+await openBrowserAsync("https://nitro-ui.com", {
+  toolbarColor: "#ffffff",
+  controlsColor: "#007aff",
+});
 ```
 
 Open an authentication session:
 
 ```ts
-import { openAuthSessionAsync } from 'nitro-web-browser'
+import { openAuthSessionAsync } from "nitro-web-browser";
 
 const result = await openAuthSessionAsync(
-  'https://provider.example/oauth/authorize?client_id=example',
-  'myapp://auth'
-)
+  "https://provider.example/oauth/authorize?client_id=example",
+  "myapp://auth",
+);
 
-if (result.type === 'success') {
-  console.log(result.url)
+if (result.type === "success") {
+  console.log(result.url);
 }
 ```
 
@@ -60,7 +60,7 @@ import {
   getCustomTabsSupportingBrowsersAsync,
   mayInitWithUrlAsync,
   warmUpAsync,
-} from 'nitro-web-browser'
+} from "nitro-web-browser";
 ```
 
 ## Android application setup
