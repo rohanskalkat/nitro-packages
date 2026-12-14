@@ -19,9 +19,10 @@ import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitroui.runtime.NitroActivity
 import java.lang.ref.WeakReference
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicLong
 
 class HybridCompat : HybridCompatSpec() {
-  private data class ListenerEntry<T>(val callback: T)
+  private class ListenerEntry<T>(val callback: T)
 
   companion object : HybridCompatSpec.Companion {
     private val appStateListeners =
@@ -31,6 +32,7 @@ class HybridCompat : HybridCompatSpec() {
     private val urlListeners =
       CopyOnWriteArrayList<ListenerEntry<Callback<(NativeUrlEvent) -> Unit>>>()
     private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile
     private var lifecycleActivity: WeakReference<NitroActivity>? = null
     private val memoryLock = Any()
 
@@ -48,6 +50,15 @@ class HybridCompat : HybridCompatSpec() {
 
     @Volatile
     private var initialUrlCaptured = false
+
+    private val ownerTokenCounter = AtomicLong(0L)
+
+    @Volatile
+    private var activeOwnerToken = 0L
+
+    // Every attached activity not yet destroyed, so a destroyed owner can hand
+    // off to a survivor instead of locking out still-visible activities.
+    private val liveActivities = java.util.concurrent.ConcurrentHashMap<Long, WeakReference<NitroActivity>>()
 
     private val componentCallbacks = object : ComponentCallbacks2 {
       @Suppress("DEPRECATION")
@@ -172,36 +183,60 @@ class HybridCompat : HybridCompatSpec() {
       ensureMemoryCallbacksRegistered(applicationContext)
     }
 
-    internal fun attachActivity(activity: NitroActivity) {
+    internal fun attachActivity(activity: NitroActivity): Long {
       initialize(activity)
+      val ownerToken = ownerTokenCounter.incrementAndGet()
+      activeOwnerToken = ownerToken
+      liveActivities[ownerToken] = WeakReference(activity)
       lifecycleActivity = WeakReference(activity)
       currentAppState = appStateForLifecycleState(activity.lifecycle.currentState)
-      ensureMemoryCallbacksRegistered(activity.applicationContext)
       captureInitialIntent(activity.intent)
       // Warm deep links reach a singleTask activity through onNewIntent; ComponentActivity
       // dispatches them to these listeners without a NitroActivity override.
       activity.addOnNewIntentListener { intent -> captureNewIntent(intent) }
+      return ownerToken
     }
 
-    internal fun onActivityLifecycleEvent(activity: NitroActivity, event: Lifecycle.Event) {
+    internal fun onActivityLifecycleEvent(
+      activity: NitroActivity,
+      event: Lifecycle.Event,
+      ownerToken: Long,
+    ) {
+      if (event == Lifecycle.Event.ON_DESTROY) {
+        liveActivities.remove(ownerToken)
+      }
       if (event == Lifecycle.Event.ON_RESUME) {
+        activeOwnerToken = ownerToken
         lifecycleActivity = WeakReference(activity)
-      } else {
-        val activeOwner = lifecycleActivity?.get()
-        if (activeOwner != null && activeOwner !== activity) {
-          // Ignore late lifecycle callbacks from a superseded activity instance.
-          return
-        }
-        if (activeOwner == null && event != Lifecycle.Event.ON_DESTROY) {
-          lifecycleActivity = WeakReference(activity)
-        }
+      } else if (ownerToken != activeOwnerToken) {
+        // Lifecycle callbacks from a superseded activity instance must not
+        // touch the current owner's state.
+        return
       }
 
       if (event == Lifecycle.Event.ON_DESTROY) {
-        val activeOwner = lifecycleActivity?.get()
-        if (activeOwner == null || activeOwner === activity) {
+        if (lifecycleActivity?.get() === activity) {
           lifecycleActivity = null
-          if (!activity.isChangingConfigurations) {
+        }
+        if (!activity.isChangingConfigurations) {
+          // A surviving attached activity (multi-window, trampoline) takes
+          // ownership; only the last live activity resets global state. Pick
+          // the furthest-along lifecycle so a stopped back-stack entry does
+          // not win over a resumed one. References are resolved once so a
+          // cleared weak ref cannot install a dead token.
+          val survivor = liveActivities.entries
+            .mapNotNull { entry -> entry.value.get()?.let { entry.key to it } }
+            .maxByOrNull { it.second.lifecycle.currentState }
+          if (survivor != null) {
+            val (survivorToken, survivorActivity) = survivor
+            activeOwnerToken = survivorToken
+            lifecycleActivity = WeakReference(survivorActivity)
+            val next = appStateForLifecycleState(survivorActivity.lifecycle.currentState)
+            val changed = currentAppState != next
+            currentAppState = next
+            if (changed) emitAppState(next)
+          } else {
+            activeOwnerToken = 0
             currentAppState = null
             initialUrlCaptured = false
             initialUrl = null

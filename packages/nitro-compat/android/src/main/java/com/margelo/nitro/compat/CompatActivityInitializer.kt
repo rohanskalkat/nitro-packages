@@ -6,11 +6,11 @@ import com.margelo.nitroui.runtime.NitroActivityInitializer
 
 object CompatActivityInitializer : NitroActivityInitializer {
   override fun onCreate(activity: NitroActivity) {
-    HybridCompat.attachActivity(activity)
+    val ownerToken = HybridCompat.attachActivity(activity)
     activity.lifecycle.addObserver(
       LifecycleEventObserver { source, event ->
         val owner = source as? NitroActivity ?: return@LifecycleEventObserver
-        HybridCompat.onActivityLifecycleEvent(owner, event)
+        HybridCompat.onActivityLifecycleEvent(owner, event, ownerToken)
       }
     )
   }

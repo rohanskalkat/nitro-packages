@@ -26,32 +26,32 @@ bun add nitro-compat
 ### AppState
 
 ```ts
-import { AppState } from 'nitro-compat'
+import { AppState } from "nitro-compat";
 
-AppState.isAvailable // true
-AppState.currentState // 'active' | 'background' | 'inactive' | ... | null
-const subscription = AppState.addEventListener('change', (state) => {
+AppState.isAvailable; // true
+AppState.currentState; // 'active' | 'background' | 'inactive' | ... | null
+const subscription = AppState.addEventListener("change", (state) => {
   // foreground/background transitions
-})
-const memorySubscription = AppState.addEventListener('memoryWarning', () => {
+});
+const memorySubscription = AppState.addEventListener("memoryWarning", () => {
   // low-memory / memory-pressure notification
-})
-subscription.remove()
-memorySubscription.remove()
+});
+subscription.remove();
+memorySubscription.remove();
 ```
 
 ### Linking
 
 ```ts
-import { Linking } from 'nitro-compat'
+import { Linking } from "nitro-compat";
 
-await Linking.getInitialURL() // cold-start deep link or Universal Link, or null
-const subscription = Linking.addEventListener('url', ({ url }) => {
+await Linking.getInitialURL(); // cold-start deep link or Universal Link, or null
+const subscription = Linking.addEventListener("url", ({ url }) => {
   // warm custom-scheme links or Universal Links while the app is running
-})
-await Linking.openURL('https://example.com')
-await Linking.canOpenURL('example://auth')
-await Linking.openSettings()
+});
+await Linking.openURL("https://example.com");
+await Linking.canOpenURL("example://auth");
+await Linking.openSettings();
 ```
 
 Matching React Native semantics, cold-start links do not emit `url` events;
@@ -87,7 +87,8 @@ iOS 16+, macOS 13+, and Android API 26+.
 - `AppState.addEventListener` supports `'change'` and `'memoryWarning'`; `'blur'`
   and `'focus'` (Windows-only in upstream React Native) throw `TypeError`.
 - `AppState.currentState` is typed as `AppStateStatus | null` because Android may
-  return `null` before an activity attaches.
+  return `null` before an activity attaches or after one is destroyed outside of
+  a configuration change.
 - `Linking.canOpenURL` resolves to `false` for empty or scheme-less URLs rather
   than rejecting, while `Linking.openURL` rejects on invalid or unhandled URLs.
 - Android `Linking.sendIntent` is not included in the cross-platform surface.

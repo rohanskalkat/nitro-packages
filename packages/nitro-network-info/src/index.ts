@@ -1,4 +1,4 @@
-import { NativeNetworkInfo } from './native'
+import { NativeNetworkInfo } from "./native";
 
 export {
   addNetworkStateListener,
@@ -11,8 +11,8 @@ export {
   type NetworkStateEvent,
   NetworkStateType,
   type NetworkSubscription,
-} from './Network'
+} from "./Network";
 
 // Clears stale listeners after a dev runtime reload when JavaScript evaluates
 // this package, matching nitro-compat's initialize-on-import convention.
-NativeNetworkInfo.initialize()
+NativeNetworkInfo.initialize();

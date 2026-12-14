@@ -6,7 +6,10 @@ export type RedirectEvent = {
 };
 
 // @needsAudit @docsMissing
-export type WebBrowserWindowFeatures = Record<string, number | boolean | string>;
+export type WebBrowserWindowFeatures = Record<
+  string,
+  number | boolean | string
+>;
 
 // @needsAudit
 export type WebBrowserOpenOptions = {
@@ -76,7 +79,7 @@ export type WebBrowserOpenOptions = {
    * The style of the dismiss button. Should be one of: `done`, `close`, or `cancel`.
    * @platform ios
    */
-  dismissButtonStyle?: 'done' | 'close' | 'cancel';
+  dismissButtonStyle?: "done" | "close" | "cancel";
   /**
    * A boolean determining whether Safari should enter Reader mode, if it is available.
    * @platform ios
@@ -149,7 +152,8 @@ export type AuthSessionOpenOptions = WebBrowserOpenOptions & {
   preferUniversalLinks?: boolean;
 };
 
-export type WebBrowserAuthSessionResult = WebBrowserRedirectResult | WebBrowserResult;
+export type WebBrowserAuthSessionResult =
+  WebBrowserRedirectResult | WebBrowserResult;
 
 // @needsAudit
 export type WebBrowserCustomTabsResults = {
@@ -185,18 +189,18 @@ export enum WebBrowserResultType {
    * @platform ios
    * @platform macos
    */
-  CANCEL = 'cancel',
+  CANCEL = "cancel",
   /**
    * @platform ios
    * @platform macos
    */
-  DISMISS = 'dismiss',
+  DISMISS = "dismiss",
   /**
    * @platform android
    * @platform macos
    */
-  OPENED = 'opened',
-  LOCKED = 'locked',
+  OPENED = "opened",
+  LOCKED = "locked",
 }
 
 // @needsAudit
@@ -209,39 +213,39 @@ export enum WebBrowserPresentationStyle {
   /**
    * A presentation style in which the presented browser covers the screen.
    */
-  FULL_SCREEN = 'fullScreen',
+  FULL_SCREEN = "fullScreen",
   /**
    * A presentation style that partially covers the underlying content.
    */
-  PAGE_SHEET = 'pageSheet',
+  PAGE_SHEET = "pageSheet",
   /**
    * A presentation style that displays the browser centered in the screen.
    */
-  FORM_SHEET = 'formSheet',
+  FORM_SHEET = "formSheet",
   /**
    * A presentation style where the browser is displayed over the app's content.
    */
-  CURRENT_CONTEXT = 'currentContext',
+  CURRENT_CONTEXT = "currentContext",
   /**
    * A presentation style in which the browser view covers the screen.
    */
-  OVER_FULL_SCREEN = 'overFullScreen',
+  OVER_FULL_SCREEN = "overFullScreen",
   /**
    * A presentation style where the browser is displayed over the app's content.
    */
-  OVER_CURRENT_CONTEXT = 'overCurrentContext',
+  OVER_CURRENT_CONTEXT = "overCurrentContext",
   /**
    * A presentation style where the browser is displayed in a popover view.
    * On iPadOS 27 and later, the browser uses `FORM_SHEET` instead, because the system browser does not load the page inside a popover.
    */
-  POPOVER = 'popover',
+  POPOVER = "popover",
   /**
    * The default presentation style chosen by the system.
    * On older iOS versions, falls back to `WebBrowserPresentationStyle.FullScreen`.
    *
    * @platform ios
    */
-  AUTOMATIC = 'automatic',
+  AUTOMATIC = "automatic",
 }
 
 // @needsAudit
@@ -257,7 +261,7 @@ export type WebBrowserRedirectResult = {
   /**
    * Type of the result.
    */
-  type: 'success';
+  type: "success";
   url: string;
 };
 
@@ -282,7 +286,7 @@ export type WebBrowserCompleteAuthSessionResult = {
   /**
    * Type of the result.
    */
-  type: 'success' | 'failed';
+  type: "success" | "failed";
   /**
    * Additional description or reasoning of the result.
    */

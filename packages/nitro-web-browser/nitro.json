@@ -1,21 +1,13 @@
 {
   "$schema": "https://nitro.margelo.com/nitro.schema.json",
   "environment": "bare",
-  "cxxNamespace": [
-    "webbrowser"
-  ],
+  "cxxNamespace": ["webbrowser"],
   "apple": {
     "moduleName": "NitroWebBrowser"
   },
   "android": {
-    "namespace": [
-      "webbrowser"
-    ],
+    "namespace": ["webbrowser"],
     "cxxLibName": "NitroWebBrowser"
   },
-  "ignorePaths": [
-    "**/node_modules",
-    "**/.build",
-    "**/.swiftpm"
-  ]
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
 }

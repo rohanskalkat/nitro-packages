@@ -1,4 +1,4 @@
-import { NativeWebBrowser } from './native'
+import { NativeWebBrowser } from "./native";
 
 export {
   openAuthSessionAsync,
@@ -10,7 +10,7 @@ export {
   mayInitWithUrlAsync,
   maybeCompleteAuthSession,
   warmUpAsync,
-} from './WebBrowser'
+} from "./WebBrowser";
 export {
   type AuthSessionOpenOptions,
   type RedirectEvent,
@@ -28,7 +28,7 @@ export {
   WebBrowserResultType,
   type WebBrowserWarmUpResult,
   type WebBrowserWindowFeatures,
-} from './WebBrowser.types'
+} from "./WebBrowser.types";
 
 // Clears pending browser state when JavaScript reloads.
-NativeWebBrowser.initialize()
+NativeWebBrowser.initialize();

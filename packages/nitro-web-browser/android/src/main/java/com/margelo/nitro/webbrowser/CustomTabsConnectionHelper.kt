@@ -224,7 +224,11 @@ internal class CustomTabsConnectionHelper(
   private fun releasePriorityConnection(pending: PendingBrowserOpen) {
     val connection = pending.priorityConnection ?: return
     pending.priorityConnection = null
-    context.unbindService(connection)
+    // The system may have already unbound the service (bind failure or death).
+    try {
+      context.unbindService(connection)
+    } catch (_: IllegalArgumentException) {
+    }
   }
 
   private fun ensureSession() {
@@ -259,7 +263,11 @@ internal class CustomTabsConnectionHelper(
       rejectPendingOpen(it, BrowserHeadersException("The browser disconnected before opening. Open a new authentication session to try again."))
     }
     if (currentPackageName != null) {
-      context.unbindService(this)
+      // onBindingDied/onServiceDisconnected already unbound this connection.
+      try {
+        context.unbindService(this)
+      } catch (_: IllegalArgumentException) {
+      }
     }
     currentPackageName = null
     clientActions.clear()

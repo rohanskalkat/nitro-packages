@@ -23,10 +23,10 @@ The root `package.json` follows NitroUI's workspace pattern:
 
 ## Current packages
 
-| Package | Status |
-| --- | --- |
-| `nitro-web-browser` | System browser and OAuth web-authentication package for iOS 16+, macOS 13+, and Android API 26+, ported from `expo-web-browser`. Declares `nitro-compat` as a peer dependency. |
-| `nitro-compat` | React Native-compatible `AppState` and `Linking` primitives for NitroUI targeting iOS 16+, macOS 13+, and Android API 26+. |
+| Package              | Status                                                                                                                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nitro-web-browser`  | System browser and OAuth web-authentication package for iOS 16+, macOS 13+, and Android API 26+, ported from `expo-web-browser`. Declares `nitro-compat` as a peer dependency.                 |
+| `nitro-compat`       | React Native-compatible `AppState` and `Linking` primitives for NitroUI targeting iOS 16+, macOS 13+, and Android API 26+.                                                                     |
 | `nitro-network-info` | Network connectivity state, reachability, IP address, and change listeners for iOS 16+, macOS 13+, and Android API 26+, ported from `expo-network`. TanStack Query `onlineManager`-compatible. |
 
 ## Example app and tests

@@ -1,8 +1,8 @@
-import { NativeCompat } from './native'
-import type { ListenerSubscription } from './ListenerSubscription'
+import { NativeCompat } from "./native";
+import type { ListenerSubscription } from "./ListenerSubscription";
 
 export interface LinkingUrlEvent {
-  url: string
+  url: string;
 }
 
 /**
@@ -11,26 +11,27 @@ export interface LinkingUrlEvent {
  */
 export const Linking = {
   addEventListener(
-    type: 'url',
+    type: "url",
     listener: (event: LinkingUrlEvent) => void,
   ): ListenerSubscription {
-    if (type !== 'url') throw new TypeError(`Unsupported Linking event: ${type}`)
-    return NativeCompat.addOnUrlListener(listener)
+    if (type !== "url")
+      throw new TypeError(`Unsupported Linking event: ${type}`);
+    return NativeCompat.addOnUrlListener(listener);
   },
 
   async getInitialURL(): Promise<string | null> {
-    return (await NativeCompat.getInitialURL()) ?? null
+    return (await NativeCompat.getInitialURL()) ?? null;
   },
 
   openURL(url: string): Promise<void> {
-    return NativeCompat.openURL(url)
+    return NativeCompat.openURL(url);
   },
 
   canOpenURL(url: string): Promise<boolean> {
-    return NativeCompat.canOpenURL(url)
+    return NativeCompat.canOpenURL(url);
   },
 
   openSettings(): Promise<void> {
-    return NativeCompat.openSettings()
+    return NativeCompat.openSettings();
   },
-}
+};
