@@ -25,6 +25,8 @@ import {
   useNetworkState,
   type NetworkState,
 } from "nitro-network-info";
+import { Platform } from "nitro-ui-core";
+import { WebView, type WebViewRef } from "nitro-web-view";
 import {
   defineTask,
   executeTaskAsync,
@@ -43,7 +45,6 @@ import {
   storeUrl,
   type StorePageOptions,
 } from "nitro-store-review";
-import { Platform } from "nitro-ui-core";
 import {
   LiquidGlassContainerView,
   LiquidGlassView,
@@ -75,6 +76,7 @@ type RootStackParamList = {
   Compat: undefined;
   WebBrowser: undefined;
   NetworkInfo: undefined;
+  WebView: undefined;
   TaskManager: undefined;
   StoreReview: undefined;
 };
@@ -86,12 +88,14 @@ interface PackageCatalogItem {
     | "nitro-compat"
     | "nitro-web-browser"
     | "nitro-network-info"
+    | "nitro-web-view"
     | "nitro-task-manager"
     | "nitro-store-review";
   route:
     | "Compat"
     | "WebBrowser"
     | "NetworkInfo"
+    | "WebView"
     | "TaskManager"
     | "StoreReview";
   title: string;
@@ -131,6 +135,16 @@ const PACKAGES: readonly PackageCatalogItem[] = [
     badges: ["NetworkState", "Listener", "Airplane Mode"],
     accentLight: 0x2e7d32ff,
     accentDark: 0x69f0aeff,
+  },
+  {
+    id: "nitro-web-view",
+    route: "WebView",
+    title: "WebView",
+    subtitle:
+      "Embedded WKWebView / android.webkit.WebView with navigation events and JavaScript evaluation.",
+    badges: ["Navigation", "HTML", "evaluateJavaScript"],
+    accentLight: 0x006874ff,
+    accentDark: 0x4fd8ebff,
   },
   {
     id: "nitro-task-manager",
@@ -1136,6 +1150,106 @@ function NetworkInfoScreen() {
   );
 }
 
+function WebViewScreen() {
+  const theme = useThemePalette();
+  const webView = useRef<WebViewRef>(null);
+  const [source, setSource] = useState<"uri" | "html">("uri");
+  const [navState, setNavState] = useState("idle");
+  const [lastError, setLastError] = useState("");
+  const { status: actionStatus, runAction } = useStatusRunner();
+
+  return (
+    <ScreenContainer>
+      <SurfaceGroup>
+        <SurfaceCard>
+          <Text
+            fontSize={17}
+            fontWeight="bold"
+            color={theme.text}
+            numberOfLines={1}
+            iosRenderer="core-text"
+          >
+            Preview
+          </Text>
+          <WebView
+            ref={webView}
+            {...(source === "uri"
+              ? { uri: "https://example.com" }
+              : {
+                  html: "<html><head><title>nitro html</title></head><body><h1>Loaded from html prop</h1></body></html>",
+                })}
+            layout={{ height: 320 }}
+            onLoadStart={() => setLastError("")}
+            onNavigationStateChange={(state) => {
+              setNavState(
+                `url=${state.url || "(none)"}\nloading=${state.loading} canGoBack=${state.canGoBack} title=${state.title || "(none)"}`,
+              );
+            }}
+            onError={(error) =>
+              setLastError(`${error.kind} ${error.code}: ${error.description}`)
+            }
+          />
+          <KeyValueRow label="navigation" value={navState} />
+          {lastError !== "" && (
+            <KeyValueRow label="last error" value={lastError} />
+          )}
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text
+            fontSize={17}
+            fontWeight="bold"
+            color={theme.text}
+            numberOfLines={1}
+            iosRenderer="core-text"
+          >
+            Actions
+          </Text>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
+            {actionStatus}
+          </Text>
+          <ButtonRow>
+            <ActionButton label="Load URL" onPress={() => setSource("uri")} />
+            <ActionButton
+              label="Load HTML"
+              variant="tonal"
+              onPress={() => setSource("html")}
+            />
+            <ActionButton
+              label="Back"
+              variant="tonal"
+              onPress={() => webView.current?.goBack()}
+            />
+            <ActionButton
+              label="Forward"
+              variant="tonal"
+              onPress={() => webView.current?.goForward()}
+            />
+            <ActionButton
+              label="Reload"
+              variant="tonal"
+              onPress={() => webView.current?.reload()}
+            />
+            <ActionButton
+              label="Stop"
+              variant="tonal"
+              onPress={() => webView.current?.stopLoading()}
+            />
+            <ActionButton
+              label="Evaluate document.title"
+              onPress={runAction("evaluateJavaScript", async () => {
+                const json =
+                  await webView.current?.evaluateJavaScript("document.title");
+                return json == null ? "" : JSON.parse(json);
+              })}
+            />
+          </ButtonRow>
+        </SurfaceCard>
+      </SurfaceGroup>
+    </ScreenContainer>
+  );
+}
+
 const DEMO_TASK_NAME = "example-demo-task";
 const taskExecutionsLog: string[] = [];
 
@@ -1285,6 +1399,11 @@ export function App() {
           name="NetworkInfo"
           component={NetworkInfoScreen}
           options={{ title: "nitro-network-info" }}
+        />
+        <Stack.Screen
+          name="WebView"
+          component={WebViewScreen}
+          options={{ title: "nitro-web-view" }}
         />
         <Stack.Screen
           name="TaskManager"
