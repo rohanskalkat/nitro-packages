@@ -1,0 +1,43 @@
+{
+  "name": "nitro-task-manager",
+  "version": "0.1.0",
+  "description": "Background task registry and execution dispatch for NitroUI, ported from expo-task-manager.",
+  "dependencies": {
+    "nitro-core": "catalog:"
+  },
+  "peerDependencies": {
+    "nitro-ui-core": ">=0.3.0",
+    "nitro-ui-renderer": ">=0.3.0"
+  },
+  "devDependencies": {
+    "nitro-ui-core": "0.6.1",
+    "nitro-ui-renderer": "0.6.1"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "specs": "bun run --bun nitrogen"
+  },
+  "publishConfig": {
+    "tag": "latest",
+    "access": "public"
+  },
+  "license": "MIT",
+  "type": "module",
+  "module": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "nitroUI": {
+    "android": {
+      "activityInitializer": "com.margelo.nitro.taskmanager.TaskManagerActivityInitializer"
+    }
+  }
+}

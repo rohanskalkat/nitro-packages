@@ -15,8 +15,11 @@
     "apps/example": {
       "name": "nitro-packages-example",
       "dependencies": {
+        "@rohanskalkat/nitro-webview": "workspace:*",
         "nitro-compat": "workspace:*",
         "nitro-network-info": "workspace:*",
+        "nitro-store-review": "workspace:*",
+        "nitro-task-manager": "workspace:*",
         "nitro-ui-cli": "0.6.1",
         "nitro-ui-core": "0.6.1",
         "nitro-ui-glass": "0.6.1",
@@ -66,6 +69,36 @@
         "react": ">=19",
       },
     },
+    "packages/nitro-store-review": {
+      "name": "nitro-store-review",
+      "version": "0.1.0",
+      "dependencies": {
+        "nitro-core": "catalog:",
+      },
+      "devDependencies": {
+        "nitro-ui-core": "0.6.1",
+        "nitro-ui-renderer": "0.6.1",
+      },
+      "peerDependencies": {
+        "nitro-ui-core": ">=0.3.0",
+        "nitro-ui-renderer": ">=0.3.0",
+      },
+    },
+    "packages/nitro-task-manager": {
+      "name": "nitro-task-manager",
+      "version": "0.1.0",
+      "dependencies": {
+        "nitro-core": "catalog:",
+      },
+      "devDependencies": {
+        "nitro-ui-core": "0.6.1",
+        "nitro-ui-renderer": "0.6.1",
+      },
+      "peerDependencies": {
+        "nitro-ui-core": ">=0.3.0",
+        "nitro-ui-renderer": ">=0.3.0",
+      },
+    },
     "packages/nitro-web-browser": {
       "name": "nitro-web-browser",
       "version": "0.2.0",
@@ -81,6 +114,22 @@
         "nitro-compat": ">=0.1.0",
         "nitro-ui-core": ">=0.3.0",
         "nitro-ui-renderer": ">=0.3.0",
+      },
+    },
+    "packages/nitro-webview": {
+      "name": "@rohanskalkat/nitro-webview",
+      "version": "0.1.0",
+      "dependencies": {
+        "nitro-core": "catalog:",
+      },
+      "devDependencies": {
+        "@types/react": "19.3.0",
+        "nitro-ui-renderer": "0.6.1",
+        "react": "19.3.0",
+      },
+      "peerDependencies": {
+        "nitro-ui-renderer": ">=0.6.1 <0.7.0",
+        "react": ">=19",
       },
     },
   },
@@ -134,6 +183,8 @@
     "@react-navigation/core": ["@react-navigation/core@7.24.0", "", { "dependencies": { "@react-navigation/routers": "^7.6.5", "escape-string-regexp": "^4.0.0", "fast-deep-equal": "^3.1.3", "react-is": "^19.1.0", "use-latest-callback": "^0.2.4", "use-sync-external-store": "^1.5.0" }, "peerDependencies": { "react": ">= 18.2.0" } }, "sha512-PPMHGSgLB65eqWOBHeD/nGyzGJV3rcZ5sZbsCXlaC37HnLmwTEjB4CaOQn8CBVVv/Sc0Kl/W5dpPLls9Stk2WA=="],
 
     "@react-navigation/routers": ["@react-navigation/routers@7.6.5", "", { "dependencies": { "nanoid": "^3.3.11" } }, "sha512-hpvpVFt6wu3U014F/0Qy45VZCErlUvIV8kN1L6HovN5P9OpbXAzFTaRQmG7VW6czg2tSkUL5S3dZA0HIu5QirQ=="],
+
+    "@rohanskalkat/nitro-webview": ["@rohanskalkat/nitro-webview@workspace:packages/nitro-webview"],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.3.4", "", { "os": "android", "cpu": "arm" }, "sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg=="],
 
@@ -311,7 +362,7 @@
 
     "micromark-util-types": ["micromark-util-types@2.0.3", "", {}, "sha512-oxB2Ik03hI0gv+VNn9tnh1t1YEe9MDPptViAEgfdf3YQHsn0pzGTgCdlSCJXcwhqm8phaEuM7zeEu3QQzVBrPg=="],
 
-    "minimatch": ["minimatch@11.0.12", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.0", "brace-expansion": "^5.0.12" } }, "sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg=="],
+    "minimatch": ["minimatch@11.0.13", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.0", "brace-expansion": "^5.0.12" } }, "sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w=="],
 
     "nanoid": ["nanoid@3.3.20", "", { "bin": { "nanoid": "bin/nanoid.cjs" } }, "sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ=="],
 
@@ -334,6 +385,10 @@
     "nitro-networking": ["nitro-networking@0.6.1", "", { "dependencies": { "event-target-shim": "5.0.1", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "web-streams-polyfill": "4.2.0" } }, "sha512-dKLbFgsE8gcjRfUBe56OtB1mgkpS9yYYTpNgJZ+AhZystWXrZR1tteXq1uRsO1tBlwYVzXh5vt5cI/KGtS9Mig=="],
 
     "nitro-packages-example": ["nitro-packages-example@workspace:apps/example"],
+
+    "nitro-store-review": ["nitro-store-review@workspace:packages/nitro-store-review"],
+
+    "nitro-task-manager": ["nitro-task-manager@workspace:packages/nitro-task-manager"],
 
     "nitro-ui-bundler": ["nitro-ui-bundler@0.6.1", "", { "dependencies": { "launch-editor": "^2.14.1", "nitro-hermes": "0.6.1", "nitro-networking": "0.6.1", "nitro-ui-core": "0.6.1", "nitro-ui-dev": "0.6.1", "nitro-ui-renderer": "0.6.1", "nitro-ui-runtime": "0.6.1", "oxc-transform-react": "0.156.0", "oxc-walker": "^1.1.1", "react-refresh": "^0.19.0", "rolldown": "1.3.4", "shiki": "^4.4.3", "source-map-js": "1.3.0" } }, "sha512-1smjC6xykl30m18nYyJBn0qCUjomf2aYxkiocHvC+0/VfGTCvsjD+jpZlLmqzzmcuziStfMkZSD21kIowThdrQ=="],
 
