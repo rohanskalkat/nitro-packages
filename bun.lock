@@ -36,7 +36,7 @@
     },
     "packages/nitro-compat": {
       "name": "nitro-compat",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "nitro-core": "catalog:",
       },
@@ -101,7 +101,7 @@
     },
     "packages/nitro-web-browser": {
       "name": "nitro-web-browser",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "nitro-core": "catalog:",
       },

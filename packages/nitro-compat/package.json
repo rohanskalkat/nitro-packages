@@ -1,17 +1,17 @@
 {
   "name": "nitro-compat",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React Native compatibility primitives for NitroUI: AppState, Linking, and other core APIs the runtime does not provide.",
   "dependencies": {
     "nitro-core": "catalog:"
   },
-  "peerDependencies": {
-    "nitro-ui-core": ">=0.3.0",
-    "nitro-ui-renderer": ">=0.3.0"
-  },
   "devDependencies": {
     "nitro-ui-core": "0.6.1",
     "nitro-ui-renderer": "0.6.1"
+  },
+  "peerDependencies": {
+    "nitro-ui-core": ">=0.3.0",
+    "nitro-ui-renderer": ">=0.3.0"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
