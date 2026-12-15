@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "StoreReview": {
+      "android": {
+        "implementation": {
+          "className": "HybridStoreReview"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridStoreReview"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

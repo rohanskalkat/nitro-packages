@@ -45,5 +45,12 @@
         <data android:scheme="nitroexample" />
       </intent-filter>
     </activity>
+    <!-- Captures an application context at process creation for headless
+         launches (before any Activity exists). NitroUI does not merge
+         per-module library manifests, so the provider is declared here. -->
+    <provider
+      android:name="com.margelo.nitro.taskmanager.TaskManagerInitProvider"
+      android:authorities="${applicationId}.nitro-taskmanager.init"
+      android:exported="false" />
   </application>
 </manifest>

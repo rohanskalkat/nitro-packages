@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "TaskManager": {
+      "android": {
+        "implementation": {
+          "className": "HybridTaskManager"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTaskManager"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

@@ -28,6 +28,8 @@ The root `package.json` follows NitroUI's workspace pattern:
 | `nitro-web-browser`  | System browser and OAuth web-authentication package for iOS 16+, macOS 13+, and Android API 26+, ported from `expo-web-browser`. Declares `nitro-compat` as a peer dependency.                 |
 | `nitro-compat`       | React Native-compatible `AppState` and `Linking` primitives for NitroUI targeting iOS 16+, macOS 13+, and Android API 26+.                                                                     |
 | `nitro-network-info` | Network connectivity state, reachability, IP address, and change listeners for iOS 16+, macOS 13+, and Android API 26+, ported from `expo-network`. TanStack Query `onlineManager`-compatible. |
+| `nitro-store-review` | Native in-app review requests and store review page links for iOS 16+, macOS 13+, and Android API 26+, ported from `expo-store-review`. |
+| `nitro-task-manager` | Persistent background task registry and execution dispatch for iOS 16+, macOS 13+, and Android API 26+, ported from `expo-task-manager`.                                                       |
 | `nitro-web-view`     | Native WebView component (`WKWebView` / `android.webkit.WebView`) for iOS 16+ and Android API 26+, with scheme allowlisting, paired load events, and JSON-eval support.                        |
 
 ## Example app and tests
