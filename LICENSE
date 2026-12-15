@@ -6,6 +6,8 @@ Portions of the repository structure and release tooling are adapted from margel
 Copyright (c) 2026 Margelo
 
 Portions of nitro-web-browser are adapted from expo-web-browser
+Portions of nitro-network-info are adapted from expo-network
+Portions of nitro-store-review are adapted from expo-store-review
 Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
 
 Portions of nitro-task-manager are adapted from expo-task-manager
