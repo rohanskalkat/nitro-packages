@@ -1294,7 +1294,7 @@ export function App() {
         <Stack.Screen
           name="StoreReview"
           component={StoreReviewScreen}
-          options={{ title: "nitro-store-review" }};
+          options={{ title: "nitro-store-review" }}
         />
       </Stack.Navigator>
     </NavigationContainer>
