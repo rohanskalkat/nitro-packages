@@ -18,6 +18,14 @@ import {
   useNetworkState,
   type NetworkState,
 } from 'nitro-network-info'
+import {
+  hasAction,
+  isAvailableAsync,
+  openStorePage,
+  requestReview,
+  storeUrl,
+  type StorePageOptions,
+} from 'nitro-store-review'
 import { Platform } from 'nitro-ui-core'
 import { LiquidGlassContainerView, LiquidGlassView, isLiquidGlassSupported } from 'nitro-ui-glass'
 import { createStackNavigator, NavigationContainer, useNavigation } from 'nitro-ui-navigation'
@@ -42,13 +50,14 @@ type RootStackParamList = {
   Compat: undefined
   WebBrowser: undefined
   NetworkInfo: undefined
+  StoreReview: undefined
 }
 
 type RootNavigationProp = StackNavigationProp<RootStackParamList>
 
 interface PackageCatalogItem {
-  id: 'nitro-compat' | 'nitro-web-browser' | 'nitro-network-info'
-  route: 'Compat' | 'WebBrowser' | 'NetworkInfo'
+  id: 'nitro-compat' | 'nitro-web-browser' | 'nitro-network-info' | 'nitro-store-review'
+  route: 'Compat' | 'WebBrowser' | 'NetworkInfo' | 'StoreReview'
   title: string
   subtitle: string
   badges: readonly string[]
@@ -83,6 +92,15 @@ const PACKAGES: readonly PackageCatalogItem[] = [
     badges: ['NetworkState', 'Listener', 'Airplane Mode'],
     accentLight: 0x2e7d32ff,
     accentDark: 0x69f0aeff,
+  },
+  {
+    id: 'nitro-store-review',
+    route: 'StoreReview',
+    title: 'Store Review',
+    subtitle: 'Native review prompts and platform store listing links.',
+    badges: ['Review Prompt', 'Store Page'],
+    accentLight: 0xbf360cff,
+    accentDark: 0xffab91ff,
   },
 ]
 
@@ -693,6 +711,90 @@ function formatNetworkState(state: NetworkState): string {
   return `type=${state.type ?? '?'} | connected=${String(state.isConnected)} | reachable=${String(state.isInternetReachable)}`
 }
 
+function StoreReviewScreen() {
+  const theme = useThemePalette()
+  const [appStoreId, setAppStoreId] = useState('')
+  const [androidPackageName, setAndroidPackageName] = useState('')
+  const [availability, setAvailability] = useState('loading')
+  const [actionAvailability, setActionAvailability] = useState('loading')
+  const { status: actionStatus, runAction } = useStatusRunner()
+
+  const options = useMemo<StorePageOptions>(() => {
+    return {
+      appStoreId: appStoreId.trim() || undefined,
+      androidPackageName: androidPackageName.trim() || undefined,
+    }
+  }, [appStoreId, androidPackageName])
+
+  const refreshQueries = useCallback(async () => {
+    const [available, actionable] = await Promise.all([isAvailableAsync(), hasAction(options)])
+    setAvailability(String(available))
+    setActionAvailability(String(actionable))
+  }, [options])
+
+  useEffect(() => {
+    refreshQueries().catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error)
+      setAvailability(message)
+      setActionAvailability(message)
+    })
+  }, [refreshQueries])
+
+  return (
+    <ScreenContainer>
+      <SurfaceGroup>
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
+            Availability
+          </Text>
+          <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip label={`review flow: ${availability}`} />
+            <Chip label={`has action: ${actionAvailability}`} />
+          </View>
+          <KeyValueRow label="store URL" value={storeUrl(options) ?? 'none'} />
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
+            Store identifiers
+          </Text>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
+            Apple platforms need a numeric App Store item ID. Android defaults to this app's package name.
+          </Text>
+          <Field label="App Store item ID" defaultValue={appStoreId} onChange={setAppStoreId} />
+          <Field
+            label="Android package name"
+            defaultValue={androidPackageName}
+            onChange={setAndroidPackageName}
+          />
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Text fontSize={17} fontWeight="bold" color={theme.text} numberOfLines={1} iosRenderer="core-text">
+            Actions
+          </Text>
+          <Text fontSize={13} color={theme.textSecondary} iosRenderer="label">
+            {actionStatus}
+          </Text>
+          <ButtonRow>
+            <ActionButton label="Refresh" onPress={runAction('refresh', refreshQueries)} />
+            <ActionButton
+              label="Request review"
+              variant="tonal"
+              onPress={runAction('requestReview', () => requestReview())}
+            />
+            <ActionButton
+              label="Open store page"
+              variant="tonal"
+              onPress={runAction('openStorePage', () => openStorePage(options))}
+            />
+          </ButtonRow>
+        </SurfaceCard>
+      </SurfaceGroup>
+    </ScreenContainer>
+  )
+}
+
 function NetworkInfoScreen() {
   const theme = useThemePalette()
   const liveState = useNetworkState()
@@ -785,6 +887,11 @@ export function App() {
           name="NetworkInfo"
           component={NetworkInfoScreen}
           options={{ title: 'nitro-network-info' }}
+        />
+        <Stack.Screen
+          name="StoreReview"
+          component={StoreReviewScreen}
+          options={{ title: 'nitro-store-review' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

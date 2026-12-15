@@ -28,12 +28,13 @@ The root `package.json` follows NitroUI's workspace pattern:
 | `nitro-web-browser` | System browser and OAuth web-authentication package for iOS 16+, macOS 13+, and Android API 26+, ported from `expo-web-browser`. Declares `nitro-compat` as a peer dependency. |
 | `nitro-compat` | React Native-compatible `AppState` and `Linking` primitives for NitroUI targeting iOS 16+, macOS 13+, and Android API 26+. |
 | `nitro-network-info` | Network connectivity state, reachability, IP address, and change listeners for iOS 16+, macOS 13+, and Android API 26+, ported from `expo-network`. TanStack Query `onlineManager`-compatible. |
+| `nitro-store-review` | Native in-app review requests and store review page links for iOS 16+, macOS 13+, and Android API 26+, ported from `expo-store-review`. |
 
 ## Example app and tests
 
-`apps/example` runs NitroUI `0.6.1`. It owns its permanent `ios/` and `android/` projects, like a normal NitroUI app, and consumes `nitro-web-browser`, `nitro-compat`, and `nitro-network-info` through `workspace:*`, so new package code is exercised without publishing first.
+`apps/example` runs NitroUI `0.6.1`. It owns its permanent `ios/` and `android/` projects, like a normal NitroUI app, and consumes `nitro-web-browser`, `nitro-compat`, `nitro-network-info`, and `nitro-store-review` through `workspace:*`, so new package code is exercised without publishing first.
 
-Device tests use [`nitro-ui-harness`](https://www.npmjs.com/package/nitro-ui-harness), the same test harness style as the NitroUI repository. Test files are named `*.harness.ts` or `*.harness.tsx` and run inside the example app's Hermes runtime. The device test suites live in [compat.harness.ts](apps/example/__tests__/compat.harness.ts), [web-browser.harness.ts](apps/example/__tests__/web-browser.harness.ts), and [network-info.harness.ts](apps/example/__tests__/network-info.harness.ts), with platform-specific browser coverage in `web-browser.ios.harness.ts` and `web-browser.android.harness.ts`. Without an explicit `--device`, the harness uses the booted iOS simulator or the only connected Android device.
+Device tests use [`nitro-ui-harness`](https://www.npmjs.com/package/nitro-ui-harness), the same test harness style as the NitroUI repository. Test files are named `*.harness.ts` or `*.harness.tsx` and run inside the example app's Hermes runtime. The device test suites live in [compat.harness.ts](apps/example/__tests__/compat.harness.ts), [web-browser.harness.ts](apps/example/__tests__/web-browser.harness.ts), [network-info.harness.ts](apps/example/__tests__/network-info.harness.ts), and [store-review.harness.ts](apps/example/__tests__/store-review.harness.ts), with platform-specific browser coverage in `web-browser.ios.harness.ts` and `web-browser.android.harness.ts`. Without an explicit `--device`, the harness uses the booted iOS simulator or the only connected Android device.
 
 Useful commands:
 

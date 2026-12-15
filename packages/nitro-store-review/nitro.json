@@ -1,0 +1,21 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": [
+    "storereview"
+  ],
+  "apple": {
+    "moduleName": "NitroStoreReview"
+  },
+  "android": {
+    "namespace": [
+      "storereview"
+    ],
+    "cxxLibName": "NitroStoreReview"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
