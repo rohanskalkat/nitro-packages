@@ -45,13 +45,13 @@ async function loadFacade(native: WebBrowserNativeBoundary) {
 }
 
 function emitAppState(state: Parameters<AppStateListener>[0]) {
-  for (const listener of [...webBrowserEventHarness.appStateListeners])
-    listener(state);
+  for (const entry of [...webBrowserEventHarness.appStateListeners])
+    entry.listener(state);
 }
 
 function emitRedirect(url: string) {
-  for (const listener of [...webBrowserEventHarness.redirectListeners])
-    listener({ url });
+  for (const entry of [...webBrowserEventHarness.redirectListeners])
+    entry.listener({ url });
 }
 
 describe("WebBrowser facade", () => {
@@ -86,7 +86,9 @@ describe("WebBrowser facade", () => {
 
   it("throws when dismissing an auth session is unavailable on Android", async () => {
     const facade = await loadFacade(createNative());
-    expect(() => facade.dismissAuthSession()).toThrow("not available");
+    expect(() => facade.dismissAuthSession()).toThrow(
+      "WebBrowser.dismissAuthSession is not available on this platform",
+    );
   });
 
   it("resolves Android auth sessions when a matching redirect arrives", async () => {

@@ -131,6 +131,15 @@ public final class HybridWebBrowserSpec_cxx {
 
   // Static methods
 
+  public class func initialize() -> bridge.Result_void {
+    do {
+      try HybridWebBrowser.initialize()
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public class func warmUpAsync(browserPackage: String?, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
     do {
       let value = try HybridWebBrowser.warmUpAsync(browserPackage: browserPackage)

@@ -9,12 +9,63 @@ internal import NitroModules
 final class HybridWebBrowser: HybridWebBrowserSpec {
   #if os(iOS)
     private static var currentWebBrowserSession: WebBrowserSession?
-    private static var vcDidPresent = false
+    private static var tearingDownSessions: [WebBrowserSession] = []
   #endif
 
   #if os(iOS) || os(macOS)
     private static var currentAuthSession: WebAuthSession?
   #endif
+
+  /// Bumped on every runtime (re)initialization; closures queued before a
+  /// reload from the dead JS runtime must not execute afterwards. Mutated on
+  /// the caller's thread and read on the main thread, so access is locked.
+  private static let runtimeGenerationLock = NSLock()
+  private static var runtimeGenerationStorage: UInt64 = 0
+
+  private static func bumpRuntimeGeneration() -> UInt64 {
+    runtimeGenerationLock.lock()
+    defer { runtimeGenerationLock.unlock() }
+    runtimeGenerationStorage += 1
+    return runtimeGenerationStorage
+  }
+
+  private static func currentRuntimeGeneration() -> UInt64 {
+    runtimeGenerationLock.lock()
+    defer { runtimeGenerationLock.unlock() }
+    return runtimeGenerationStorage
+  }
+
+  static func initialize() throws {
+    #if os(iOS) || os(macOS)
+      let generation = bumpRuntimeGeneration()
+      let reset = {
+        #if os(iOS)
+          if let session = currentWebBrowserSession {
+            currentWebBrowserSession = nil
+            tearingDownSessions.append(session)
+            session.dismiss(animated: false) { _ in
+              tearingDownSessions.removeAll { $0 === session }
+            }
+          }
+        #endif
+        let authSession = currentAuthSession
+        currentAuthSession = nil
+        authSession?.dismiss()
+      }
+      // mountRoots() can replace the window between an async dispatch and
+      // presentation, so run inline when we're already on the main thread.
+      if Thread.isMainThread {
+        reset()
+      } else {
+        // A later initialize() that ran on the main thread already reset; a
+        // stale queued reset would tear down that new generation's sessions.
+        DispatchQueue.main.async {
+          guard generation == currentRuntimeGeneration() else { return }
+          reset()
+        }
+      }
+    #endif
+  }
 
   static func warmUpAsync(browserPackage: String?) throws -> any Promise<NativeServiceActionResult>
   {
@@ -50,14 +101,24 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
   {
     #if os(iOS)
       let promise: any Promise<NativeWebBrowserResult> = .pending()
+      let generation = currentRuntimeGeneration()
       DispatchQueue.main.async {
+        guard generation == currentRuntimeGeneration() else {
+          promise.reject(error: RuntimeError("The web browser runtime was reloaded."))
+          return
+        }
         openBrowserOnMain(url: url, options: options, promise: promise)
       }
       return promise
     #elseif os(macOS)
       let promise: any Promise<NativeWebBrowserResult> = .pending()
+      let generation = currentRuntimeGeneration()
       DispatchQueue.main.async {
-        openBrowserOnMain(url: url, promise: promise)
+        guard generation == currentRuntimeGeneration() else {
+          promise.reject(error: RuntimeError("The web browser runtime was reloaded."))
+          return
+        }
+        openBrowserOnMain(url: url, generation: generation, promise: promise)
       }
       return promise
     #else
@@ -69,13 +130,20 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
   static func dismissBrowser() throws -> any Promise<NativeWebBrowserResult> {
     #if os(iOS)
       let promise: any Promise<NativeWebBrowserResult> = .pending()
+      let generation = currentRuntimeGeneration()
       DispatchQueue.main.async {
+        guard generation == currentRuntimeGeneration() else {
+          promise.reject(error: RuntimeError("The web browser runtime was reloaded."))
+          return
+        }
         guard let session = currentWebBrowserSession else {
           promise.reject(error: RuntimeError("There is no web browser to dismiss"))
           return
         }
         session.dismiss { type in
-          currentWebBrowserSession = nil
+          if currentWebBrowserSession === session {
+            currentWebBrowserSession = nil
+          }
           promise.resolve(result: NativeWebBrowserResult(type: type))
         }
       }
@@ -95,7 +163,12 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
   ) throws -> any Promise<NativeWebBrowserAuthSessionResult> {
     #if os(iOS) || os(macOS)
       let promise: any Promise<NativeWebBrowserAuthSessionResult> = .pending()
+      let generation = currentRuntimeGeneration()
       DispatchQueue.main.async {
+        guard generation == currentRuntimeGeneration() else {
+          promise.reject(error: RuntimeError("The web browser runtime was reloaded."))
+          return
+        }
         openAuthSessionOnMain(
           authUrl: authUrl, redirectUrl: redirectUrl, options: options, promise: promise)
       }
@@ -109,7 +182,9 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
 
   static func dismissAuthSession() throws {
     #if os(iOS) || os(macOS)
+      let generation = currentRuntimeGeneration()
       DispatchQueue.main.async {
+        guard generation == currentRuntimeGeneration() else { return }
         let session = currentAuthSession
         currentAuthSession = nil
         session?.dismiss()
@@ -131,9 +206,9 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
       options: NativeWebBrowserOpenOptions?,
       promise: any Promise<NativeWebBrowserResult>
     ) {
-      if vcDidPresent && currentWebBrowserSession == nil {
-        vcDidPresent = false
-      } else if let session = currentWebBrowserSession, !session.isPresented {
+      if let session = currentWebBrowserSession, !session.isPresented,
+        !session.isAwaitingPresentation
+      {
         session.finishDroppedPresentation()
       }
 
@@ -148,6 +223,7 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
       }
 
       var didSettle = false
+      weak var createdSession: WebBrowserSession?
       let session = WebBrowserSession(
         url: target,
         options: options,
@@ -156,19 +232,20 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
             return
           }
           didSettle = true
+          if let createdSession, currentWebBrowserSession === createdSession {
+            currentWebBrowserSession = nil
+          }
           promise.resolve(result: NativeWebBrowserResult(type: type))
-          currentWebBrowserSession = nil
-        },
-        didPresent: {
-          vcDidPresent = true
         }
       )
+      createdSession = session
       currentWebBrowserSession = session
-      session.open()
+      session.open(after: tearingDownSessions)
     }
   #elseif os(macOS)
     private static func openBrowserOnMain(
       url: String,
+      generation: UInt64,
       promise: any Promise<NativeWebBrowserResult>
     ) {
       guard let target = validWebURL(url) else {
@@ -184,7 +261,13 @@ final class HybridWebBrowser: HybridWebBrowserSpec {
       }
 
       NSWorkspace.shared.open(target, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+        // The launch completes off the main thread; if the runtime reloaded
+        // meanwhile, reject the dead generation's promise instead of settling it normally.
         DispatchQueue.main.async {
+          guard generation == currentRuntimeGeneration() else {
+            promise.reject(error: RuntimeError("The web browser runtime was reloaded."))
+            return
+          }
           if let error {
             promise.reject(
               error: RuntimeError(

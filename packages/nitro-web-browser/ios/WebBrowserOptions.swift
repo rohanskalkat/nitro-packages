@@ -6,10 +6,9 @@
   internal import UIKit
 
   internal func nativeUIColor(_ value: Double?) -> UIColor? {
-    guard let value else {
+    guard let value, let rgba = UInt32(exactly: value) else {
       return nil
     }
-    let rgba = UInt32(truncatingIfNeeded: Int64(value))
     let red = CGFloat((rgba >> 24) & 0xff) / 255
     let green = CGFloat((rgba >> 16) & 0xff) / 255
     let blue = CGFloat((rgba >> 8) & 0xff) / 255

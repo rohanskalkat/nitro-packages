@@ -22,6 +22,7 @@ public protocol HybridWebBrowserSpec_protocol: HybridWebBrowserSpec_base, Hybrid
 
 
   // Static Methods
+  static func initialize() throws -> Void
   static func warmUpAsync(browserPackage: String?) throws -> any Promise<NativeServiceActionResult>
   static func coolDownAsync(browserPackage: String?) throws -> any Promise<NativeServiceActionResult>
   static func mayInitWithUrlAsync(url: String, browserPackage: String?) throws -> any Promise<NativeServiceActionResult>

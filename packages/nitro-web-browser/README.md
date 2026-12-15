@@ -24,6 +24,11 @@ After adding them, run the normal NitroUI preparation and native build commands 
 
 ## Usage
 
+Import the package statically from your application entry rather than through
+a lazy/dynamic import: `index.ts` calls `NativeWebBrowser.initialize()` at
+module scope so pending browser sessions and Custom Tabs connections are
+cleared immediately when the JavaScript runtime reloads in development.
+
 Open a browser:
 
 ```ts

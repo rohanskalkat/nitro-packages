@@ -1,10 +1,27 @@
 import { expect, test } from "bun:test";
+import { webBrowserEventHarness } from "./nitro-test-runtime";
 import {
+  type RedirectEvent,
+  type ServiceActionResult,
   WebBrowserPresentationStyle,
   WebBrowserResultType,
   type WebBrowserRedirectResult,
   type WebBrowserResult,
 } from "../src/index";
+
+test("initializes native state on package import", () => {
+  // Importing ../src/index evaluates module-scope NativeWebBrowser.initialize()
+  // exactly once per runtime.
+  expect(webBrowserEventHarness.initializeCalls).toBe(1);
+});
+
+test("supports upstream-compatible event and result shapes at compile time", () => {
+  const redirect: RedirectEvent = { url: "nitroexample://auth?code=example" };
+  const service: ServiceActionResult = { servicePackage: "com.android.chrome" };
+
+  expect(redirect.url).toContain("code=example");
+  expect(service.servicePackage).toBe("com.android.chrome");
+});
 
 test("exports upstream-compatible runtime enums", () => {
   const resultType: string = WebBrowserResultType.CANCEL;

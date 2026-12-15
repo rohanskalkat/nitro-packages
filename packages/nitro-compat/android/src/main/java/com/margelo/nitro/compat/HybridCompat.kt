@@ -18,14 +18,14 @@ import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitroui.runtime.NitroActivity
 import java.lang.ref.WeakReference
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
 
 class HybridCompat : HybridCompatSpec() {
-  private data class ListenerEntry<T>(val id: Long, val callback: T)
+  private class ListenerEntry<T>(val callback: T)
 
   companion object : HybridCompatSpec.Companion {
-    private val nextListenerId = AtomicLong(0L)
     private val appStateListeners =
       CopyOnWriteArrayList<ListenerEntry<Callback<(NativeAppStateStatus) -> Unit>>>()
     private val memoryWarningListeners =
@@ -33,8 +33,12 @@ class HybridCompat : HybridCompatSpec() {
     private val urlListeners =
       CopyOnWriteArrayList<ListenerEntry<Callback<(NativeUrlEvent) -> Unit>>>()
     private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile
     private var lifecycleActivity: WeakReference<NitroActivity>? = null
     private val memoryLock = Any()
+
+    @Volatile
+    private var applicationContext: Context? = null
 
     @Volatile
     private var memoryCallbacksRegistered = false
@@ -47,6 +51,15 @@ class HybridCompat : HybridCompatSpec() {
 
     @Volatile
     private var initialUrlCaptured = false
+
+    private val ownerTokenCounter = AtomicLong(0L)
+
+    @Volatile
+    private var activeOwnerToken = 0L
+
+    // Every attached activity not yet destroyed, so a destroyed owner can hand
+    // off to a survivor instead of locking out still-visible activities.
+    private val liveActivities = ConcurrentHashMap<Long, WeakReference<NitroActivity>>()
 
     private val componentCallbacks = object : ComponentCallbacks2 {
       @Suppress("DEPRECATION")
@@ -76,7 +89,7 @@ class HybridCompat : HybridCompatSpec() {
       appStateListeners.clear()
       memoryWarningListeners.clear()
       urlListeners.clear()
-      ensureMemoryCallbacksRegistered()
+      applicationContext?.let { ensureMemoryCallbacksRegistered(it) }
     }
 
     // MARK: - AppState
@@ -86,7 +99,7 @@ class HybridCompat : HybridCompatSpec() {
     override fun addOnAppStateChangedListener(
       listener: Callback<(NativeAppStateStatus) -> Unit>
     ): ListenerSubscription {
-      val entry = ListenerEntry(nextListenerId.incrementAndGet(), listener)
+      val entry = ListenerEntry(listener)
       appStateListeners.add(entry)
       return ListenerSubscription(Callback.native {
         appStateListeners.remove(entry)
@@ -98,7 +111,7 @@ class HybridCompat : HybridCompatSpec() {
       listener: Callback<() -> Unit>
     ): ListenerSubscription {
       ensureMemoryCallbacksRegistered()
-      val entry = ListenerEntry(nextListenerId.incrementAndGet(), listener)
+      val entry = ListenerEntry(listener)
       memoryWarningListeners.add(entry)
       return ListenerSubscription(Callback.native {
         memoryWarningListeners.remove(entry)
@@ -115,7 +128,7 @@ class HybridCompat : HybridCompatSpec() {
     override fun addOnUrlListener(
       listener: Callback<(NativeUrlEvent) -> Unit>
     ): ListenerSubscription {
-      val entry = ListenerEntry(nextListenerId.incrementAndGet(), listener)
+      val entry = ListenerEntry(listener)
       urlListeners.add(entry)
       return ListenerSubscription(Callback.native {
         urlListeners.remove(entry)
@@ -126,7 +139,7 @@ class HybridCompat : HybridCompatSpec() {
     override fun openURL(url: String): Promise<Unit> = runOnMainPromise {
       val uri = parseValidatedUri(url)
         ?: throw IllegalArgumentException("The provided URL is not valid: $url")
-      val appContext = AndroidHost.context
+      val appContext = requireApplicationContext()
       val activeActivity =
         lifecycleActivity?.get()?.takeIf { !it.isFinishing && !it.isDestroyed }
       val launchContext: Context = activeActivity ?: appContext
@@ -143,11 +156,11 @@ class HybridCompat : HybridCompatSpec() {
     override fun canOpenURL(url: String): Promise<Boolean> = runOnMainPromise {
       val uri = parseValidatedUri(url) ?: return@runOnMainPromise false
       val intent = Intent(Intent.ACTION_VIEW, uri)
-      intent.resolveActivity(AndroidHost.context.packageManager) != null
+      intent.resolveActivity(requireApplicationContext().packageManager) != null
     }
 
     override fun openSettings(): Promise<Unit> = runOnMainPromise {
-      val appContext = AndroidHost.context
+      val appContext = requireApplicationContext()
       val activeActivity =
         lifecycleActivity?.get()?.takeIf { !it.isFinishing && !it.isDestroyed }
       val launchContext: Context = activeActivity ?: appContext
@@ -166,37 +179,94 @@ class HybridCompat : HybridCompatSpec() {
 
     // MARK: - Activity wiring (invoked by CompatActivityInitializer)
 
-    internal fun attachActivity(activity: NitroActivity) {
-      lifecycleActivity = WeakReference(activity)
-      currentAppState = appStateForLifecycleState(activity.lifecycle.currentState)
-      ensureMemoryCallbacksRegistered(activity.applicationContext)
+    internal fun initialize(context: Context) {
+      applicationContext = context.applicationContext
+      ensureMemoryCallbacksRegistered(applicationContext)
+    }
+
+    internal fun attachActivity(activity: NitroActivity): Long {
+      initialize(activity)
+      val ownerToken = ownerTokenCounter.incrementAndGet()
+      liveActivities[ownerToken] = WeakReference(activity)
+      // Do not steal ownership from an already-resumed live activity (e.g.
+      // multi-window or trampoline launch); ON_RESUME transfers ownership once
+      // this activity actually becomes foreground.
+      val existingResumedOwner = lifecycleActivity?.get()?.takeIf {
+        !it.isDestroyed && it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+      }
+      if (existingResumedOwner == null) {
+        activeOwnerToken = ownerToken
+        lifecycleActivity = WeakReference(activity)
+      }
+      if (currentAppState == null) {
+        currentAppState = appStateForLifecycleState(activity.lifecycle.currentState)
+      }
       captureInitialIntent(activity.intent)
       // Warm deep links reach a singleTask activity through onNewIntent; ComponentActivity
       // dispatches them to these listeners without a NitroActivity override.
       activity.addOnNewIntentListener { intent -> captureNewIntent(intent) }
+      return ownerToken
     }
 
-    internal fun onActivityLifecycleEvent(activity: NitroActivity, event: Lifecycle.Event) {
+    internal fun onActivityLifecycleEvent(
+      activity: NitroActivity,
+      event: Lifecycle.Event,
+      ownerToken: Long,
+    ) {
+      if (event == Lifecycle.Event.ON_DESTROY) {
+        liveActivities.remove(ownerToken)
+      }
       if (event == Lifecycle.Event.ON_RESUME) {
+        activeOwnerToken = ownerToken
         lifecycleActivity = WeakReference(activity)
-      } else {
-        val activeOwner = lifecycleActivity?.get()
-        if (activeOwner != null && activeOwner !== activity) {
-          // Ignore late lifecycle callbacks from a superseded activity instance.
-          return
-        }
-        if (activeOwner == null && event != Lifecycle.Event.ON_DESTROY) {
-          lifecycleActivity = WeakReference(activity)
-        }
+      } else if (ownerToken != activeOwnerToken) {
+        // Lifecycle callbacks from a superseded activity instance must not
+        // touch the current owner's state.
+        return
       }
 
       if (event == Lifecycle.Event.ON_DESTROY) {
         if (lifecycleActivity?.get() === activity) {
           lifecycleActivity = null
-          if (!activity.isChangingConfigurations) {
-            initialUrlCaptured = false
-            initialUrl = null
+        }
+        // Prune dead references and find the furthest-along live survivor so
+        // a stopped back-stack entry does not win over a resumed one and a
+        // destroying activity is never elected.
+        var survivor: Pair<Long, NitroActivity>? = null
+        val iterator = liveActivities.entries.iterator()
+        while (iterator.hasNext()) {
+          val entry = iterator.next()
+          val candidate = entry.value.get()
+          if (
+            candidate == null ||
+              candidate.isDestroyed ||
+              candidate.lifecycle.currentState == Lifecycle.State.DESTROYED
+          ) {
+            iterator.remove()
+            continue
           }
+          if (
+            survivor == null ||
+              candidate.lifecycle.currentState > survivor.second.lifecycle.currentState
+          ) {
+            survivor = entry.key to candidate
+          }
+        }
+        if (survivor != null) {
+          val (survivorToken, survivorActivity) = survivor
+          activeOwnerToken = survivorToken
+          lifecycleActivity = WeakReference(survivorActivity)
+          if (!activity.isChangingConfigurations) {
+            val next = appStateForLifecycleState(survivorActivity.lifecycle.currentState)
+            val changed = currentAppState != next
+            currentAppState = next
+            if (changed) emitAppState(next)
+          }
+        } else if (!activity.isChangingConfigurations) {
+          activeOwnerToken = 0
+          currentAppState = null
+          initialUrlCaptured = false
+          initialUrl = null
         }
         return
       }
@@ -220,11 +290,19 @@ class HybridCompat : HybridCompatSpec() {
       if (memoryCallbacksRegistered) return
       synchronized(memoryLock) {
         if (memoryCallbacksRegistered) return
-        val resolvedContext = context ?: lifecycleActivity?.get() ?: AndroidHost.context
+        val resolvedContext =
+          context ?: applicationContext ?: lifecycleActivity?.get() ?: try {
+            AndroidHost.context
+          } catch (_: RuntimeException) {
+            return
+          }
         resolvedContext.applicationContext.registerComponentCallbacks(componentCallbacks)
         memoryCallbacksRegistered = true
       }
     }
+
+    private fun requireApplicationContext(): Context =
+      applicationContext ?: AndroidHost.context.applicationContext
 
     private fun captureInitialIntent(intent: Intent?) {
       if (initialUrlCaptured) return

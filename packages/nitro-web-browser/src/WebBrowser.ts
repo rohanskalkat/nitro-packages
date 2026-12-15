@@ -57,15 +57,15 @@ export function setWebBrowserNativeForTests(
   nativeWebBrowser = native;
 }
 
-const emptyCustomTabsPackages: WebBrowserCustomTabsResults = {
-  defaultBrowserPackage: undefined,
-  preferredBrowserPackage: undefined,
-  browserPackages: [],
-  servicePackages: [],
-};
-
 export async function getCustomTabsSupportingBrowsersAsync(): Promise<WebBrowserCustomTabsResults> {
-  if (Platform.OS !== "android") return emptyCustomTabsPackages;
+  if (Platform.OS !== "android") {
+    return {
+      defaultBrowserPackage: undefined,
+      preferredBrowserPackage: undefined,
+      browserPackages: [],
+      servicePackages: [],
+    };
+  }
   return nativeWebBrowser.getCustomTabsSupportingBrowsersAsync();
 }
 
@@ -143,7 +143,7 @@ export function dismissAuthSession(): void {
     return;
   }
   throw new Error(
-    "WebBrowser.dismissBrowser is not available on this platform",
+    "WebBrowser.dismissAuthSession is not available on this platform",
   );
 }
 

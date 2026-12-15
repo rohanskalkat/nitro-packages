@@ -33,6 +33,13 @@ final class CompatBootstrap: NSObject {
     private(set) static var installed = false
     private static var firstSceneConnected = false
     private static var swizzledMethods: Set<Method> = []
+    // When the manifest lists both a base delegate class and a subclass that
+    // overrides the method and calls super, both classes get wrapped and the
+    // invocation re-enters a second wrapper. These flags forward the URL only
+    // in the outermost wrapper so links are emitted exactly once.
+    private static var isHandlingOpenURLContexts = false
+    private static var isHandlingContinueUserActivity = false
+    private static var isHandlingWillConnect = false
 
     static func install() {
       precondition(Thread.isMainThread)
@@ -64,7 +71,7 @@ final class CompatBootstrap: NSObject {
           guard let configs = roleValue as? [[String: Any]] else { continue }
           for config in configs {
             guard let rawName = config["UISceneDelegateClassName"] as? String else { continue }
-            let resolvedClass = resolveClass(named: rawName)
+            let resolvedClass: AnyClass? = resolveClass(named: rawName)
             if let resolvedClass, seenIds.insert(ObjectIdentifier(resolvedClass)).inserted {
               classes.append(resolvedClass)
             }
@@ -77,7 +84,19 @@ final class CompatBootstrap: NSObject {
       {
         classes.append(fallbackClass)
       }
-      return classes
+      // installMethod skips inherited methods already wrapped on an ancestor, so
+      // ancestors must be swizzled before their manifest-listed subclasses.
+      return classes.sorted { classDepth(of: $0) < classDepth(of: $1) }
+    }
+
+    private static func classDepth(of targetClass: AnyClass) -> Int {
+      var depth = 0
+      var current: AnyClass? = class_getSuperclass(targetClass)
+      while let superclass = current {
+        depth += 1
+        current = class_getSuperclass(superclass)
+      }
+      return depth
     }
 
     private static func resolveClass(named name: String) -> AnyClass? {
@@ -114,6 +133,12 @@ final class CompatBootstrap: NSObject {
             originalImplementation, to: OpenURLContextsImplementation.self)
           let block: @convention(block) (AnyObject, UIScene, NSSet) -> Void = {
             object, scene, contexts in
+            if isHandlingOpenURLContexts {
+              original(object, selector, scene, contexts)
+              return
+            }
+            isHandlingOpenURLContexts = true
+            defer { isHandlingOpenURLContexts = false }
             forwardURLContexts(contexts, coldStart: false)
             original(object, selector, scene, contexts)
           }
@@ -121,6 +146,9 @@ final class CompatBootstrap: NSObject {
         },
         create: {
           let block: @convention(block) (AnyObject, UIScene, NSSet) -> Void = { _, _, contexts in
+            guard !isHandlingOpenURLContexts else { return }
+            isHandlingOpenURLContexts = true
+            defer { isHandlingOpenURLContexts = false }
             forwardURLContexts(contexts, coldStart: false)
           }
           return imp_implementationWithBlock(block)
@@ -146,6 +174,12 @@ final class CompatBootstrap: NSObject {
             originalImplementation, to: ContinueUserActivityImplementation.self)
           let block: @convention(block) (AnyObject, UIScene, NSUserActivity) -> Void = {
             object, scene, userActivity in
+            if isHandlingContinueUserActivity {
+              original(object, selector, scene, userActivity)
+              return
+            }
+            isHandlingContinueUserActivity = true
+            defer { isHandlingContinueUserActivity = false }
             forwardUserActivity(userActivity, coldStart: false)
             original(object, selector, scene, userActivity)
           }
@@ -154,6 +188,9 @@ final class CompatBootstrap: NSObject {
         create: {
           let block: @convention(block) (AnyObject, UIScene, NSUserActivity) -> Void = {
             _, _, userActivity in
+            guard !isHandlingContinueUserActivity else { return }
+            isHandlingContinueUserActivity = true
+            defer { isHandlingContinueUserActivity = false }
             forwardUserActivity(userActivity, coldStart: false)
           }
           return imp_implementationWithBlock(block)
@@ -192,6 +229,12 @@ final class CompatBootstrap: NSObject {
             @convention(block) (
               AnyObject, UIScene, UISceneSession, UIScene.ConnectionOptions
             ) -> Void = { object, scene, session, options in
+              if isHandlingWillConnect {
+                original(object, selector, scene, session, options)
+                return
+              }
+              isHandlingWillConnect = true
+              defer { isHandlingWillConnect = false }
               handleOptions(options)
               original(object, selector, scene, session, options)
             }
@@ -202,6 +245,9 @@ final class CompatBootstrap: NSObject {
             @convention(block) (
               AnyObject, UIScene, UISceneSession, UIScene.ConnectionOptions
             ) -> Void = { _, _, _, options in
+              guard !isHandlingWillConnect else { return }
+              isHandlingWillConnect = true
+              defer { isHandlingWillConnect = false }
               handleOptions(options)
             }
           return imp_implementationWithBlock(block)
@@ -402,8 +448,38 @@ final class CompatBootstrap: NSObject {
     failureMessage: String
   ) {
     if let method = class_getInstanceMethod(targetClass, selector) {
-      guard trackedMethods.insert(method).inserted else { return }
+      // An inherited Method already installed on an ancestor forwards once; do
+      // not wrap it again on a delegate subclass present in the manifest.
+      guard !trackedMethods.contains(method) else { return }
       let originalImplementation = method_getImplementation(method)
+      if !classOwnsMethod(targetClass, selector: selector) {
+        let implementation = wrap(originalImplementation)
+        // The inherited method's own encoding is authoritative; protocol
+        // metadata only serves as a fallback when the runtime reports none.
+        let added =
+          if let types = method_getTypeEncoding(method) {
+            class_addMethod(targetClass, selector, implementation, types)
+          } else {
+            addObjCMethod(
+              to: targetClass,
+              selector: selector,
+              implementation: implementation,
+              protocolName: protocolName,
+              fallbackEncoding: fallbackEncoding
+            )
+          }
+        guard added else {
+          imp_removeBlock(implementation)
+          print(failureMessage)
+          return
+        }
+        if let addedMethod = class_getInstanceMethod(targetClass, selector) {
+          trackedMethods.insert(addedMethod)
+        }
+        return
+      }
+
+      trackedMethods.insert(method)
       method_setImplementation(method, wrap(originalImplementation))
       return
     }
@@ -423,6 +499,20 @@ final class CompatBootstrap: NSObject {
       imp_removeBlock(implementation)
       print(failureMessage)
     }
+  }
+
+  private func classOwnsMethod(_ targetClass: AnyClass, selector: Selector) -> Bool {
+    var methodCount: UInt32 = 0
+    guard let methods = class_copyMethodList(targetClass, &methodCount) else {
+      return false
+    }
+    defer { free(methods) }
+    for index in 0..<Int(methodCount) {
+      if method_getName(methods[index]) == selector {
+        return true
+      }
+    }
+    return false
   }
 
   private func addObjCMethod(

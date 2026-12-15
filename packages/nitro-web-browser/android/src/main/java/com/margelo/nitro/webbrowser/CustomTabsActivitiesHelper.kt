@@ -1,6 +1,7 @@
 package com.margelo.nitro.webbrowser
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
@@ -26,7 +27,7 @@ internal class CustomTabsActivitiesHelper {
 
   fun getPreferredCustomTabsResolvingActivity(packages: List<String?>?): String? {
     val resolvedPackages = packages ?: customTabsResolvingActivities
-    return CustomTabsClient.getPackageName(currentActivity, resolvedPackages)
+    return CustomTabsClient.getPackageName(appContext, resolvedPackages)
   }
 
   val defaultCustomTabsResolvingActivity: String?
@@ -69,7 +70,10 @@ internal class CustomTabsActivitiesHelper {
   }
 
   private val packageManager: PackageManager
-    get() = currentActivity.packageManager ?: throw PackageManagerNotFoundException()
+    get() = appContext.packageManager ?: throw PackageManagerNotFoundException()
+
+  private val appContext: Context
+    get() = AndroidHost.context.applicationContext
 
   private val currentActivity: Activity
     get() = AndroidHost.activity

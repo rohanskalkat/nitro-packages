@@ -20,8 +20,31 @@ const colorModule = await import(
   `file://${join(dirname(rendererManifest), "src/ColorValue.ts")}`
 );
 
+// The real nitro-ui-renderer barrel evaluates installGlobals.ts, which requires
+// HermesInternal, so host tests get a functional stub instead. The stub keeps
+// the exports packages actually consume working (processColor plus a recording
+// registerView) so other packages' registration code stays testable instead of
+// silently receiving an incomplete module.
 mock.module("nitro-ui-renderer", () => ({
   processColor: colorModule.processColor,
+  // Matches ViewPropSetters.ts: callable setters for the shared view props.
+  viewPropsSetters: {
+    layout: () => {},
+    style: () => {},
+    gestureRecognizers: () => {},
+    isUserInteractionEnabled: () => {},
+  },
+  registerView: (type: string, factory: unknown, propSetters?: unknown) => {
+    const views = (globalThis.__nitroTestViewRegistry ??= new Map());
+    const existing = views.get(type);
+    // The real registry preserves prior propSetters when none are passed.
+    views.set(type, {
+      type,
+      factory,
+      propSetters: propSetters ?? existing?.propSetters,
+    });
+    return type;
+  },
 }));
 
 class TestHybridObject {}

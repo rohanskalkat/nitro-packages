@@ -3,6 +3,18 @@ type HybridClassRegistry = Map<string, object>;
 export type TestAppState =
   "active" | "background" | "inactive" | "unknown" | "extension";
 
+// Native code keys each registration by a unique subscription entry, so the
+// same callback registered twice yields two independent subscriptions.
+export interface AppStateListenerEntry {
+  listener: (state: TestAppState) => void;
+}
+export interface MemoryWarningListenerEntry {
+  listener: () => void;
+}
+export interface UrlListenerEntry {
+  listener: (event: { url: string }) => void;
+}
+
 export interface CompatEventHarness {
   initializeCalls: number;
   currentAppState: TestAppState | undefined;
@@ -13,21 +25,21 @@ export interface CompatEventHarness {
   openSettingsCalls: number;
   openSettingsError: Error | undefined;
   canOpenUrlHandler: (url: string) => boolean;
-  urlListeners: Set<(event: { url: string }) => void>;
-  appStateListeners: Set<(state: TestAppState) => void>;
-  memoryWarningListeners: Set<() => void>;
+  urlListeners: Set<UrlListenerEntry>;
+  appStateListeners: Set<AppStateListenerEntry>;
+  memoryWarningListeners: Set<MemoryWarningListenerEntry>;
   native: {
     initialize: () => void;
     getCurrentAppState: () => TestAppState | undefined;
     addOnAppStateChangedListener: (listener: (state: TestAppState) => void) => {
-      remove: () => boolean;
+      remove: () => void;
     };
     addOnMemoryWarningListener: (listener: () => void) => {
-      remove: () => boolean;
+      remove: () => void;
     };
     getInitialURL: () => Promise<string | undefined>;
     addOnUrlListener: (listener: (event: { url: string }) => void) => {
-      remove: () => boolean;
+      remove: () => void;
     };
     openURL: (url: string) => Promise<void>;
     canOpenURL: (url: string) => Promise<boolean>;
@@ -65,9 +77,9 @@ export const compatEventHarness: CompatEventHarness =
     openSettingsCalls: 0,
     openSettingsError: undefined,
     canOpenUrlHandler: () => true,
-    urlListeners: new Set<(event: { url: string }) => void>(),
-    appStateListeners: new Set<(state: TestAppState) => void>(),
-    memoryWarningListeners: new Set<() => void>(),
+    urlListeners: new Set<UrlListenerEntry>(),
+    appStateListeners: new Set<AppStateListenerEntry>(),
+    memoryWarningListeners: new Set<MemoryWarningListenerEntry>(),
     native: {
       initialize() {
         compatEventHarness.initializeCalls += 1;
@@ -78,16 +90,21 @@ export const compatEventHarness: CompatEventHarness =
       getCurrentAppState: (): TestAppState | undefined =>
         compatEventHarness.currentAppState,
       addOnAppStateChangedListener(listener: (state: TestAppState) => void) {
-        compatEventHarness.appStateListeners.add(listener);
+        const entry: AppStateListenerEntry = { listener };
+        compatEventHarness.appStateListeners.add(entry);
         return {
-          remove: () => compatEventHarness.appStateListeners.delete(listener),
+          remove: () => {
+            compatEventHarness.appStateListeners.delete(entry);
+          },
         };
       },
       addOnMemoryWarningListener(listener: () => void) {
-        compatEventHarness.memoryWarningListeners.add(listener);
+        const entry: MemoryWarningListenerEntry = { listener };
+        compatEventHarness.memoryWarningListeners.add(entry);
         return {
-          remove: () =>
-            compatEventHarness.memoryWarningListeners.delete(listener),
+          remove: () => {
+            compatEventHarness.memoryWarningListeners.delete(entry);
+          },
         };
       },
       async getInitialURL(): Promise<string | undefined> {
@@ -97,9 +114,12 @@ export const compatEventHarness: CompatEventHarness =
         return compatEventHarness.initialUrl;
       },
       addOnUrlListener(listener: (event: { url: string }) => void) {
-        compatEventHarness.urlListeners.add(listener);
+        const entry: UrlListenerEntry = { listener };
+        compatEventHarness.urlListeners.add(entry);
         return {
-          remove: () => compatEventHarness.urlListeners.delete(listener),
+          remove: () => {
+            compatEventHarness.urlListeners.delete(entry);
+          },
         };
       },
       async openURL(url: string): Promise<void> {

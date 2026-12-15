@@ -4,13 +4,13 @@ import { compatEventHarness, resetCompatHarness } from "./nitro-test-runtime";
 function emitAppState(
   state: "active" | "background" | "inactive" | "unknown" | "extension",
 ) {
-  for (const listener of [...compatEventHarness.appStateListeners])
-    listener(state);
+  for (const entry of [...compatEventHarness.appStateListeners])
+    entry.listener(state);
 }
 
 function emitMemoryWarning() {
-  for (const listener of [...compatEventHarness.memoryWarningListeners])
-    listener();
+  for (const entry of [...compatEventHarness.memoryWarningListeners])
+    entry.listener();
 }
 
 describe("AppState facade", () => {
@@ -75,6 +75,46 @@ describe("AppState facade", () => {
     subscription.remove();
     emitMemoryWarning();
     expect(count).toBe(1);
+  });
+
+  it("tracks duplicate callback registrations as independent subscriptions", async () => {
+    resetCompatHarness();
+    const { AppState } = await import("../src/AppState");
+    const states: string[] = [];
+    const onChange = (state: string) => {
+      states.push(state);
+    };
+    const firstChange = AppState.addEventListener("change", onChange);
+    const secondChange = AppState.addEventListener("change", onChange);
+    emitAppState("background");
+    expect(states).toEqual(["background", "background"]);
+    firstChange.remove();
+    emitAppState("active");
+    expect(states).toEqual(["background", "background", "active"]);
+    secondChange.remove();
+    emitAppState("inactive");
+    expect(states).toEqual(["background", "background", "active"]);
+
+    let warningCount = 0;
+    const onMemoryWarning = () => {
+      warningCount += 1;
+    };
+    const firstWarning = AppState.addEventListener(
+      "memoryWarning",
+      onMemoryWarning,
+    );
+    const secondWarning = AppState.addEventListener(
+      "memoryWarning",
+      onMemoryWarning,
+    );
+    emitMemoryWarning();
+    expect(warningCount).toBe(2);
+    firstWarning.remove();
+    emitMemoryWarning();
+    expect(warningCount).toBe(3);
+    secondWarning.remove();
+    emitMemoryWarning();
+    expect(warningCount).toBe(3);
   });
 
   it("rejects unsupported event types", async () => {

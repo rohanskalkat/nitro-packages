@@ -3,6 +3,18 @@ type HybridClassRegistry = Map<string, object>;
 export type TestAppState =
   "active" | "background" | "inactive" | "unknown" | "extension";
 
+// Native code keys each registration by a unique subscription entry, so the
+// same callback registered twice yields two independent subscriptions.
+export interface AppStateListenerEntry {
+  listener: (state: TestAppState) => void;
+}
+export interface MemoryWarningListenerEntry {
+  listener: () => void;
+}
+export interface UrlListenerEntry {
+  listener: (event: { url: string }) => void;
+}
+
 export interface CompatEventHarness {
   initializeCalls: number;
   currentAppState: TestAppState | undefined;
@@ -13,21 +25,21 @@ export interface CompatEventHarness {
   openSettingsCalls: number;
   openSettingsError: Error | undefined;
   canOpenUrlHandler: (url: string) => boolean;
-  urlListeners: Set<(event: { url: string }) => void>;
-  appStateListeners: Set<(state: TestAppState) => void>;
-  memoryWarningListeners: Set<() => void>;
+  urlListeners: Set<UrlListenerEntry>;
+  appStateListeners: Set<AppStateListenerEntry>;
+  memoryWarningListeners: Set<MemoryWarningListenerEntry>;
   native: {
     initialize: () => void;
     getCurrentAppState: () => TestAppState | undefined;
     addOnAppStateChangedListener: (listener: (state: TestAppState) => void) => {
-      remove: () => boolean;
+      remove: () => void;
     };
     addOnMemoryWarningListener: (listener: () => void) => {
-      remove: () => boolean;
+      remove: () => void;
     };
     getInitialURL: () => Promise<string | undefined>;
     addOnUrlListener: (listener: (event: { url: string }) => void) => {
-      remove: () => boolean;
+      remove: () => void;
     };
     openURL: (url: string) => Promise<void>;
     canOpenURL: (url: string) => Promise<boolean>;
@@ -35,9 +47,17 @@ export interface CompatEventHarness {
   };
 }
 
+export interface RegisteredTestView {
+  type: string;
+  factory: unknown;
+  propSetters: unknown;
+}
+
 declare global {
   var __nitroTestHybridRegistry: HybridClassRegistry | undefined;
   var __nitroTestCompatHarness: CompatEventHarness | undefined;
+  var __nitroTestWebBrowserHarness: WebBrowserEventHarness | undefined;
+  var __nitroTestViewRegistry: Map<string, RegisteredTestView> | undefined;
 }
 
 // Preloads for every package run in the same process during repository-wide
@@ -69,9 +89,9 @@ export const sharedCompatHarness: CompatEventHarness =
     openSettingsCalls: 0,
     openSettingsError: undefined,
     canOpenUrlHandler: () => true,
-    urlListeners: new Set<(event: { url: string }) => void>(),
-    appStateListeners: new Set<(state: TestAppState) => void>(),
-    memoryWarningListeners: new Set<() => void>(),
+    urlListeners: new Set<UrlListenerEntry>(),
+    appStateListeners: new Set<AppStateListenerEntry>(),
+    memoryWarningListeners: new Set<MemoryWarningListenerEntry>(),
     native: {
       initialize() {
         sharedCompatHarness.initializeCalls += 1;
@@ -82,16 +102,21 @@ export const sharedCompatHarness: CompatEventHarness =
       getCurrentAppState: (): TestAppState | undefined =>
         sharedCompatHarness.currentAppState,
       addOnAppStateChangedListener(listener: (state: TestAppState) => void) {
-        sharedCompatHarness.appStateListeners.add(listener);
+        const entry: AppStateListenerEntry = { listener };
+        sharedCompatHarness.appStateListeners.add(entry);
         return {
-          remove: () => sharedCompatHarness.appStateListeners.delete(listener),
+          remove: () => {
+            sharedCompatHarness.appStateListeners.delete(entry);
+          },
         };
       },
       addOnMemoryWarningListener(listener: () => void) {
-        sharedCompatHarness.memoryWarningListeners.add(listener);
+        const entry: MemoryWarningListenerEntry = { listener };
+        sharedCompatHarness.memoryWarningListeners.add(entry);
         return {
-          remove: () =>
-            sharedCompatHarness.memoryWarningListeners.delete(listener),
+          remove: () => {
+            sharedCompatHarness.memoryWarningListeners.delete(entry);
+          },
         };
       },
       async getInitialURL(): Promise<string | undefined> {
@@ -101,9 +126,12 @@ export const sharedCompatHarness: CompatEventHarness =
         return sharedCompatHarness.initialUrl;
       },
       addOnUrlListener(listener: (event: { url: string }) => void) {
-        sharedCompatHarness.urlListeners.add(listener);
+        const entry: UrlListenerEntry = { listener };
+        sharedCompatHarness.urlListeners.add(entry);
         return {
-          remove: () => sharedCompatHarness.urlListeners.delete(listener),
+          remove: () => {
+            sharedCompatHarness.urlListeners.delete(entry);
+          },
         };
       },
       async openURL(url: string): Promise<void> {
@@ -125,27 +153,36 @@ export const sharedCompatHarness: CompatEventHarness =
   });
 
 interface WebBrowserEventHarness {
+  initializeCalls: number;
   currentAppState: TestAppState | undefined;
-  readonly redirectListeners: Set<(event: { url: string }) => void>;
-  readonly appStateListeners: Set<(state: TestAppState) => void>;
-  native: Record<string, never>;
+  readonly redirectListeners: Set<UrlListenerEntry>;
+  readonly appStateListeners: Set<AppStateListenerEntry>;
+  native: {
+    initialize: () => void;
+  };
 }
 
-export const webBrowserEventHarness: WebBrowserEventHarness = {
-  get currentAppState(): TestAppState | undefined {
-    return sharedCompatHarness.currentAppState;
-  },
-  set currentAppState(value: TestAppState | undefined) {
-    sharedCompatHarness.currentAppState = value;
-  },
-  get redirectListeners() {
-    return sharedCompatHarness.urlListeners;
-  },
-  get appStateListeners() {
-    return sharedCompatHarness.appStateListeners;
-  },
-  native: {},
-};
+export const webBrowserEventHarness: WebBrowserEventHarness =
+  (globalThis.__nitroTestWebBrowserHarness ??= {
+    initializeCalls: 0,
+    get currentAppState(): TestAppState | undefined {
+      return sharedCompatHarness.currentAppState;
+    },
+    set currentAppState(value: TestAppState | undefined) {
+      sharedCompatHarness.currentAppState = value;
+    },
+    get redirectListeners() {
+      return sharedCompatHarness.urlListeners;
+    },
+    get appStateListeners() {
+      return sharedCompatHarness.appStateListeners;
+    },
+    native: {
+      initialize() {
+        webBrowserEventHarness.initializeCalls += 1;
+      },
+    },
+  });
 
 if (!("NitroModulesProxy" in globalThis)) installProxy();
 

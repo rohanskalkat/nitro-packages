@@ -2,8 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { compatEventHarness, resetCompatHarness } from "./nitro-test-runtime";
 
 function emitUrl(url: string) {
-  for (const listener of [...compatEventHarness.urlListeners])
-    listener({ url });
+  for (const entry of [...compatEventHarness.urlListeners])
+    entry.listener({ url });
 }
 
 describe("Linking facade", () => {
@@ -36,6 +36,33 @@ describe("Linking facade", () => {
     second.remove();
     emitUrl("example://c");
     expect(urls).toEqual(["1:example://a", "2:example://a", "2:example://b"]);
+  });
+
+  it("tracks duplicate url callback registrations as independent subscriptions", async () => {
+    resetCompatHarness();
+    const { Linking } = await import("../src/Linking");
+    const urls: string[] = [];
+    const onUrl = (event: { url: string }) => {
+      urls.push(event.url);
+    };
+    const first = Linking.addEventListener("url", onUrl);
+    const second = Linking.addEventListener("url", onUrl);
+    emitUrl("example://first");
+    expect(urls).toEqual(["example://first", "example://first"]);
+    first.remove();
+    emitUrl("example://second");
+    expect(urls).toEqual([
+      "example://first",
+      "example://first",
+      "example://second",
+    ]);
+    second.remove();
+    emitUrl("example://third");
+    expect(urls).toEqual([
+      "example://first",
+      "example://first",
+      "example://second",
+    ]);
   });
 
   it("delegates openURL, canOpenURL, and openSettings and propagates errors", async () => {

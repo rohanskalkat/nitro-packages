@@ -62,6 +62,8 @@ abstract class HybridWebBrowserSpec: HybridObject() {
 
 
     // Static Methods
+    fun initialize(): Unit
+
     fun warmUpAsync(browserPackage: String?): Promise<NativeServiceActionResult>
 
     fun coolDownAsync(browserPackage: String?): Promise<NativeServiceActionResult>
@@ -90,6 +92,13 @@ abstract class HybridWebBrowserSpec: HybridObject() {
       get() = HybridWebBrowser
 
     // Static methods
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun initialize_cxx(): Unit {
+      HybridWebBrowser.initialize()
+    }
+
     @JvmStatic
     @DoNotStrip
     @Keep

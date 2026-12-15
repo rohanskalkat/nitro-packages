@@ -22,6 +22,7 @@ internal class CustomTabsConnectionHelper(
   private val context: Context
 ) : CustomTabsServiceConnection() {
   private var currentPackageName: String? = null
+  private var destroyed = false
   private val clientActions = DeferredClientActionsQueue<CustomTabsClient>()
   private val sessionActions = DeferredClientActionsQueue<CustomTabsSession?>()
   private val handler = Handler(Looper.getMainLooper())
@@ -32,14 +33,18 @@ internal class CustomTabsConnectionHelper(
     var open: ((CustomTabsSession) -> NativeWebBrowserResult)?
   ) {
     var priorityConnection: ServiceConnection? = null
+    var verificationStarted = false
   }
 
   @Synchronized
-  fun destroy() = clearConnection()
+  fun destroy() {
+    destroyed = true
+    clearConnection()
+  }
 
   @Synchronized
   fun warmUp(packageName: String): Boolean {
-    if (!ensureConnection(packageName)) {
+    if (destroyed || !ensureConnection(packageName)) {
       return false
     }
     clientActions.executeOrQueueAction { client -> client.warmup(0) }
@@ -48,7 +53,7 @@ internal class CustomTabsConnectionHelper(
 
   @Synchronized
   fun mayInitWithUrl(packageName: String, uri: Uri): Boolean {
-    if (!ensureConnection(packageName)) {
+    if (destroyed || !ensureConnection(packageName)) {
       return false
     }
     sessionActions.executeOrQueueAction { session ->
@@ -60,7 +65,7 @@ internal class CustomTabsConnectionHelper(
 
   @Synchronized
   fun coolDown(packageName: String): Boolean {
-    if (isConnectionStarted(packageName)) {
+    if (!destroyed && isConnectionStarted(packageName)) {
       clearConnection()
       return true
     }
@@ -74,6 +79,9 @@ internal class CustomTabsConnectionHelper(
     promise: Promise<NativeWebBrowserResult>,
     open: (CustomTabsSession) -> NativeWebBrowserResult
   ) {
+    if (destroyed) {
+      throw IllegalStateException("The web browser runtime was reloaded.")
+    }
     if (pendingBrowserOpen != null) {
       throw BrowserHeadersException("A browser is awaiting origin verification. Wait for it to finish before opening another.")
     }
@@ -99,6 +107,14 @@ internal class CustomTabsConnectionHelper(
       }
 
       override fun onServiceDisconnected(name: ComponentName) = Unit
+
+      override fun onBindingDied(name: ComponentName) {
+        onPriorityBindingFailed(pending, origin)
+      }
+
+      override fun onNullBinding(name: ComponentName) {
+        onPriorityBindingFailed(pending, origin)
+      }
     }
     pending.priorityConnection = connection
     val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -118,12 +134,22 @@ internal class CustomTabsConnectionHelper(
   }
 
   @Synchronized
-  private fun verifyOrigin(pending: PendingBrowserOpen, origin: Uri) {
-    if (pendingBrowserOpen !== pending) {
+  private fun onPriorityBindingFailed(pending: PendingBrowserOpen, origin: Uri) {
+    if (destroyed || pendingBrowserOpen !== pending) {
       return
     }
+    releasePriorityConnection(pending)
+    verifyOrigin(pending, origin)
+  }
+
+  @Synchronized
+  private fun verifyOrigin(pending: PendingBrowserOpen, origin: Uri) {
+    if (destroyed || pendingBrowserOpen !== pending || pending.verificationStarted) {
+      return
+    }
+    pending.verificationStarted = true
     clientActions.executeOrQueueAction { client ->
-      if (pendingBrowserOpen !== pending) {
+      if (destroyed || pendingBrowserOpen !== pending) {
         return@executeOrQueueAction
       }
       try {
@@ -179,6 +205,13 @@ internal class CustomTabsConnectionHelper(
 
   @Synchronized
   override fun onCustomTabsServiceConnected(componentName: ComponentName, client: CustomTabsClient) {
+    if (destroyed) {
+      try {
+        context.unbindService(this)
+      } catch (_: IllegalArgumentException) {
+      }
+      return
+    }
     if (isConnectionStarted(componentName.packageName)) {
       clientActions.setClient(client)
     }
@@ -192,39 +225,61 @@ internal class CustomTabsConnectionHelper(
   }
 
   @Synchronized
-  private fun openPendingBrowser(pending: PendingBrowserOpen, session: CustomTabsSession) {
-    if (pendingBrowserOpen !== pending) {
-      return
-    }
-    val open = checkNotNull(pending.open)
-    pending.open = null
-    pendingBrowserOpen = null
-    handler.removeCallbacksAndMessages(pending)
-    try {
-      pending.promise.resolve(open(session))
-    } catch (error: Exception) {
-      pending.promise.reject(error)
-    } finally {
-      releasePriorityConnection(pending)
+  override fun onNullBinding(componentName: ComponentName) {
+    if (isConnectionStarted(componentName.packageName)) {
+      clearConnection()
     }
   }
 
-  @Synchronized
-  private fun rejectPendingOpen(pending: PendingBrowserOpen, error: Throwable) {
-    if (pendingBrowserOpen !== pending) {
-      return
+  private fun openPendingBrowser(pending: PendingBrowserOpen, session: CustomTabsSession) {
+    val open = synchronized(this) {
+      if (destroyed || pendingBrowserOpen !== pending) {
+        return
+      }
+      val callback = checkNotNull(pending.open)
+      pending.open = null
+      pendingBrowserOpen = null
+      handler.removeCallbacksAndMessages(pending)
+      callback
     }
-    pending.open = null
-    pendingBrowserOpen = null
-    handler.removeCallbacksAndMessages(pending)
-    releasePriorityConnection(pending)
-    pending.promise.reject(error)
+    try {
+      pending.promise.resolve(open(session))
+    } catch (error: Throwable) {
+      pending.promise.reject(error)
+    } finally {
+      synchronized(this) {
+        releasePriorityConnection(pending)
+      }
+    }
+  }
+
+  private fun rejectPendingOpen(pending: PendingBrowserOpen, error: Throwable) {
+    val shouldReject = synchronized(this) {
+      if (pendingBrowserOpen !== pending) {
+        false
+      } else {
+        pending.open = null
+        pendingBrowserOpen = null
+        handler.removeCallbacksAndMessages(pending)
+        releasePriorityConnection(pending)
+        true
+      }
+    }
+    if (shouldReject) {
+      pending.promise.reject(error)
+    }
   }
 
   private fun releasePriorityConnection(pending: PendingBrowserOpen) {
     val connection = pending.priorityConnection ?: return
     pending.priorityConnection = null
-    context.unbindService(connection)
+    // Always call unbindService to release LoadedApk's ServiceDispatcher even
+    // after bindService() returns false; catch IllegalArgumentException if the
+    // system already tore down or never registered the binding.
+    try {
+      context.unbindService(connection)
+    } catch (_: IllegalArgumentException) {
+    }
   }
 
   private fun ensureSession() {
@@ -237,6 +292,9 @@ internal class CustomTabsConnectionHelper(
   }
 
   private fun ensureConnection(packageName: String): Boolean {
+    if (destroyed) {
+      return false
+    }
     if (currentPackageName != null && currentPackageName != packageName) {
       clearConnection()
     }
@@ -244,6 +302,12 @@ internal class CustomTabsConnectionHelper(
       val bound = CustomTabsClient.bindCustomTabsService(context, packageName, this)
       if (bound) {
         currentPackageName = packageName
+      } else {
+        // Release LoadedApk's ServiceDispatcher even when bindService returns false.
+        try {
+          context.unbindService(this)
+        } catch (_: IllegalArgumentException) {
+        }
       }
       return bound
     }
@@ -255,14 +319,27 @@ internal class CustomTabsConnectionHelper(
   }
 
   private fun clearConnection() {
-    pendingBrowserOpen?.let {
-      rejectPendingOpen(it, BrowserHeadersException("The browser disconnected before opening. Open a new authentication session to try again."))
+    val pending = pendingBrowserOpen
+    pendingBrowserOpen = null
+    if (pending != null) {
+      pending.open = null
+      handler.removeCallbacksAndMessages(pending)
+      releasePriorityConnection(pending)
     }
     if (currentPackageName != null) {
-      context.unbindService(this)
+      // Unbind explicitly: onServiceDisconnected/onBindingDied do not release
+      // the binding on their own. Catch IllegalArgumentException defensively in
+      // case the system already tore down or never registered it.
+      try {
+        context.unbindService(this)
+      } catch (_: IllegalArgumentException) {
+      }
     }
     currentPackageName = null
     clientActions.clear()
     sessionActions.clear()
+    pending?.promise?.reject(
+      BrowserHeadersException("The browser disconnected before opening. Open a new authentication session to try again.")
+    )
   }
 }
