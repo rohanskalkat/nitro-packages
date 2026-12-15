@@ -26,7 +26,7 @@ import {
   type NetworkState,
 } from "nitro-network-info";
 import { Platform } from "nitro-ui-core";
-import { WebView, type WebViewRef } from "nitro-web-view";
+import { WebView, type WebViewRef } from "@rohanskalkat/nitro-webview";
 import {
   defineTask,
   executeTaskAsync,
@@ -88,7 +88,7 @@ interface PackageCatalogItem {
     | "nitro-compat"
     | "nitro-web-browser"
     | "nitro-network-info"
-    | "nitro-web-view"
+    | "@rohanskalkat/nitro-webview"
     | "nitro-task-manager"
     | "nitro-store-review";
   route:
@@ -137,7 +137,7 @@ const PACKAGES: readonly PackageCatalogItem[] = [
     accentDark: 0x69f0aeff,
   },
   {
-    id: "nitro-web-view",
+    id: "@rohanskalkat/nitro-webview",
     route: "WebView",
     title: "WebView",
     subtitle:
@@ -1403,7 +1403,7 @@ export function App() {
         <Stack.Screen
           name="WebView"
           component={WebViewScreen}
-          options={{ title: "nitro-web-view" }}
+          options={{ title: "@rohanskalkat/nitro-webview" }}
         />
         <Stack.Screen
           name="TaskManager"

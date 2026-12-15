@@ -8,7 +8,7 @@ import {
   type TestWebView,
 } from "./nitro-test-runtime";
 
-describe("nitro-web-view", () => {
+describe("@rohanskalkat/nitro-webview", () => {
   beforeEach(() => {
     resetWebViewHarness();
   });

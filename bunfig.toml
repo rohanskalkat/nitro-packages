@@ -5,5 +5,5 @@ preload = [
   "./packages/nitro-network-info/tests/bun-test-preload.ts",
   "./packages/nitro-store-review/tests/bun-test-preload.ts",
   "./packages/nitro-task-manager/tests/bun-test-preload.ts",
-  "./packages/nitro-web-view/tests/bun-test-preload.ts",
+  "./packages/nitro-webview/tests/bun-test-preload.ts",
 ]

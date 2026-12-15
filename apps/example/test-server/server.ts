@@ -1,6 +1,6 @@
 // Shared local test server for the example app's device harnesses
 // (*.harness.ts(x)). Consumers: web-browser (/*browser, auth routes) and
-// nitro-web-view (/browser, /ping). Keep routes and page titles stable —
+// @rohanskalkat/nitro-webview (/browser, /ping). Keep routes and page titles stable —
 // renaming a route silently breaks another package's on-device tests.
 
 const hits = {

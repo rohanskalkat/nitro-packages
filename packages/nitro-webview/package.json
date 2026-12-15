@@ -1,5 +1,5 @@
 {
-  "name": "nitro-web-view",
+  "name": "@rohanskalkat/nitro-webview",
   "version": "0.1.0",
   "description": "Native WebView component for NitroUI apps.",
   "dependencies": {

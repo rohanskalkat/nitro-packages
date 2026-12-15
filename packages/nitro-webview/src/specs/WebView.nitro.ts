@@ -46,7 +46,7 @@ export type WebViewError = {
 
 /**
  * A native WebView backed by WKWebView on iOS and android.webkit.WebView on Android.
- * Mount it through the `WebView` React component exported from `nitro-web-view`.
+ * Mount it through the `WebView` React component exported from `@rohanskalkat/nitro-webview`.
  * The ref exposes the imperative navigation methods and read-only navigation state.
  */
 @Android({

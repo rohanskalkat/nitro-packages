@@ -1,4 +1,4 @@
-# nitro-web-view
+# @rohanskalkat/nitro-webview
 
 Native WebView component for NitroUI apps. Renders `WKWebView` on iOS
 and `android.webkit.WebView` on Android through the NitroUI renderer.
@@ -6,7 +6,7 @@ and `android.webkit.WebView` on Android through the NitroUI renderer.
 ## Installation
 
 ```sh
-bun add nitro-web-view
+bun add @rohanskalkat/nitro-webview
 ```
 
 The package autolinks with `nitro-ui prepare`. Android requires the
@@ -15,7 +15,7 @@ The package autolinks with `nitro-ui prepare`. Android requires the
 ## Usage
 
 ```tsx
-import { WebView, type WebViewRef } from "nitro-web-view";
+import { WebView, type WebViewRef } from "@rohanskalkat/nitro-webview";
 
 <WebView
   uri="https://example.com"

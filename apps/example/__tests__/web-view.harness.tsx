@@ -4,7 +4,7 @@ import {
   WebView,
   type WebViewNavigationState,
   type WebViewRef,
-} from "nitro-web-view";
+} from "@rohanskalkat/nitro-webview";
 
 // adb reverse tcp:9876 makes 127.0.0.1 work on emulator and physical devices.
 const server = "http://127.0.0.1:9876";
