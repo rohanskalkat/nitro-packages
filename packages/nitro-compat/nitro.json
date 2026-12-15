@@ -1,21 +1,13 @@
 {
   "$schema": "https://nitro.margelo.com/nitro.schema.json",
   "environment": "bare",
-  "cxxNamespace": [
-    "compat"
-  ],
+  "cxxNamespace": ["compat"],
   "apple": {
     "moduleName": "NitroCompat"
   },
   "android": {
-    "namespace": [
-      "compat"
-    ],
+    "namespace": ["compat"],
     "cxxLibName": "NitroCompat"
   },
-  "ignorePaths": [
-    "**/node_modules",
-    "**/.build",
-    "**/.swiftpm"
-  ]
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
 }

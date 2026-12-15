@@ -1,1 +1,1 @@
-export { NetworkInfo as NativeNetworkInfo } from './specs/NetworkInfo.nitro'
+export { NetworkInfo as NativeNetworkInfo } from "./specs/NetworkInfo.nitro";
