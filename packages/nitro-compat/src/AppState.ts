@@ -42,7 +42,8 @@ function addEventListener(...args: AppStateListenerArgs): ListenerSubscription {
  * Only `'change'` and `'memoryWarning'` events are supported; `'blur'` and
  * `'focus'` (Windows-only in upstream React Native) throw `TypeError`.
  * `currentState` may be `null` before Android's initial activity attaches and
- * again after the activity is destroyed outside of a configuration change.
+ * again after the last live activity is destroyed outside of a configuration
+ * change.
  */
 export const AppState = {
   isAvailable: true,

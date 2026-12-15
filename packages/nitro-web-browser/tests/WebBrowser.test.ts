@@ -86,7 +86,9 @@ describe("WebBrowser facade", () => {
 
   it("throws when dismissing an auth session is unavailable on Android", async () => {
     const facade = await loadFacade(createNative());
-    expect(() => facade.dismissAuthSession()).toThrow("not available");
+    expect(() => facade.dismissAuthSession()).toThrow(
+      "WebBrowser.dismissAuthSession is not available on this platform",
+    );
   });
 
   it("resolves Android auth sessions when a matching redirect arrives", async () => {

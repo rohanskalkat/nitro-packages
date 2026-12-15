@@ -30,7 +30,8 @@ internal object WebBrowserAndroidRuntime : ActivityAttachment {
   }
 
   @Synchronized
-  fun connection(): CustomTabsConnectionHelper {
+  fun connection(expectedGeneration: Long): CustomTabsConnectionHelper {
+    checkGeneration(expectedGeneration)
     initialize()
     return connectionHelper
       ?: CustomTabsConnectionHelper(AndroidHost.context.applicationContext).also {

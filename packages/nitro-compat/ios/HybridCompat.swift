@@ -71,7 +71,7 @@ final class CompatBootstrap: NSObject {
           guard let configs = roleValue as? [[String: Any]] else { continue }
           for config in configs {
             guard let rawName = config["UISceneDelegateClassName"] as? String else { continue }
-            let resolvedClass = resolveClass(named: rawName)
+            let resolvedClass: AnyClass? = resolveClass(named: rawName)
             if let resolvedClass, seenIds.insert(ObjectIdentifier(resolvedClass)).inserted {
               classes.append(resolvedClass)
             }
@@ -91,7 +91,7 @@ final class CompatBootstrap: NSObject {
 
     private static func classDepth(of targetClass: AnyClass) -> Int {
       var depth = 0
-      var current = class_getSuperclass(targetClass)
+      var current: AnyClass? = class_getSuperclass(targetClass)
       while let superclass = current {
         depth += 1
         current = class_getSuperclass(superclass)
@@ -146,6 +146,9 @@ final class CompatBootstrap: NSObject {
         },
         create: {
           let block: @convention(block) (AnyObject, UIScene, NSSet) -> Void = { _, _, contexts in
+            guard !isHandlingOpenURLContexts else { return }
+            isHandlingOpenURLContexts = true
+            defer { isHandlingOpenURLContexts = false }
             forwardURLContexts(contexts, coldStart: false)
           }
           return imp_implementationWithBlock(block)
@@ -185,6 +188,9 @@ final class CompatBootstrap: NSObject {
         create: {
           let block: @convention(block) (AnyObject, UIScene, NSUserActivity) -> Void = {
             _, _, userActivity in
+            guard !isHandlingContinueUserActivity else { return }
+            isHandlingContinueUserActivity = true
+            defer { isHandlingContinueUserActivity = false }
             forwardUserActivity(userActivity, coldStart: false)
           }
           return imp_implementationWithBlock(block)
@@ -239,6 +245,9 @@ final class CompatBootstrap: NSObject {
             @convention(block) (
               AnyObject, UIScene, UISceneSession, UIScene.ConnectionOptions
             ) -> Void = { _, _, _, options in
+              guard !isHandlingWillConnect else { return }
+              isHandlingWillConnect = true
+              defer { isHandlingWillConnect = false }
               handleOptions(options)
             }
           return imp_implementationWithBlock(block)

@@ -19,32 +19,37 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
     }
 
     override fun warmUpAsync(browserPackage: String?): Promise<NativeServiceActionResult> =
-      mainPromise {
+      mainPromise { generation ->
         val resolvedPackageName = givenOrPreferredPackageName(browserPackage)
-        if (!WebBrowserAndroidRuntime.connection().warmUp(resolvedPackageName)) {
+        val didWarmUp = WebBrowserAndroidRuntime.connection(generation).warmUp(resolvedPackageName)
+        WebBrowserAndroidRuntime.checkGeneration(generation)
+        if (!didWarmUp) {
           throw CustomTabsServiceUnavailable(resolvedPackageName)
         }
         NativeServiceActionResult(resolvedPackageName)
       }
 
     override fun coolDownAsync(browserPackage: String?): Promise<NativeServiceActionResult> =
-      mainPromise {
+      mainPromise { generation ->
         val resolvedPackageName = givenOrPreferredPackageName(browserPackage)
-        val didCoolDown = WebBrowserAndroidRuntime.connection().coolDown(resolvedPackageName)
+        val didCoolDown = WebBrowserAndroidRuntime.connection(generation).coolDown(resolvedPackageName)
+        WebBrowserAndroidRuntime.checkGeneration(generation)
         NativeServiceActionResult(if (didCoolDown) resolvedPackageName else null)
       }
 
     override fun mayInitWithUrlAsync(url: String, browserPackage: String?): Promise<NativeServiceActionResult> =
-      mainPromise {
+      mainPromise { generation ->
         val resolvedPackageName = givenOrPreferredPackageName(browserPackage)
-        if (!WebBrowserAndroidRuntime.connection().mayInitWithUrl(resolvedPackageName, url.toUri())) {
+        val didInit = WebBrowserAndroidRuntime.connection(generation).mayInitWithUrl(resolvedPackageName, url.toUri())
+        WebBrowserAndroidRuntime.checkGeneration(generation)
+        if (!didInit) {
           throw CustomTabsServiceUnavailable(resolvedPackageName)
         }
         NativeServiceActionResult(resolvedPackageName)
       }
 
     override fun getCustomTabsSupportingBrowsersAsync(): Promise<NativeWebBrowserCustomTabsResults> =
-      mainPromise {
+      mainPromise { _ ->
         val resolver = CustomTabsActivitiesHelper()
         val activities = resolver.customTabsResolvingActivities
         val services = resolver.customTabsResolvingServices
@@ -90,6 +95,7 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
               }
             }
 
+            WebBrowserAndroidRuntime.checkGeneration(generation)
             resolver.startCustomTabs(tabsIntent, options)
             NativeWebBrowserResult(NativeWebBrowserResultType.OPENED)
           }
@@ -103,7 +109,7 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
           }
           val packageName = givenOrPreferredPackageName(options?.browserPackage)
           val origin = uri.buildUpon().scheme("https").path(null).query(null).fragment(null).build()
-          WebBrowserAndroidRuntime.connection().openWithHeaders(packageName, origin, promise) { session ->
+          WebBrowserAndroidRuntime.connection(generation).openWithHeaders(packageName, origin, promise) { session ->
             open(session)
           }
         } catch (error: Throwable) {
@@ -126,8 +132,8 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
     override fun dismissAuthSession() = Unit
 
     override fun cancelPendingBrowserOpen(): Promise<Unit> =
-      mainPromise {
-        WebBrowserAndroidRuntime.connection().cancelPendingBrowserOpen()
+      mainPromise { generation ->
+        WebBrowserAndroidRuntime.connection(generation).cancelPendingBrowserOpen()
         Unit
       }
 
@@ -159,13 +165,13 @@ class HybridWebBrowser : HybridWebBrowserSpec() {
         ?: throw NoPreferredPackageFound()
     }
 
-    private fun <T> mainPromise(block: () -> T): Promise<T> {
+    private fun <T> mainPromise(block: (Long) -> T): Promise<T> {
       val promise = Promise<T>()
       val generation = WebBrowserAndroidRuntime.currentGeneration()
       mainHandler.post {
         try {
           WebBrowserAndroidRuntime.checkGeneration(generation)
-          promise.resolve(block())
+          promise.resolve(block(generation))
         } catch (error: Throwable) {
           promise.reject(error)
         }

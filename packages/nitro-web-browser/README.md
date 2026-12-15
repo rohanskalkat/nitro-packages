@@ -24,10 +24,10 @@ After adding them, run the normal NitroUI preparation and native build commands 
 
 ## Usage
 
-Import from the package's entry point rather than deep paths: `index.ts` calls
-`NativeWebBrowser.initialize()` at module scope, which is what clears pending
-browser state when the JavaScript runtime reloads in development. A deep import
-that skips the entry point leaves stale sessions and promises behind on reload.
+Import the package statically from your application entry rather than through
+a lazy/dynamic import: `index.ts` calls `NativeWebBrowser.initialize()` at
+module scope so pending browser sessions and Custom Tabs connections are
+cleared immediately when the JavaScript runtime reloads in development.
 
 Open a browser:
 

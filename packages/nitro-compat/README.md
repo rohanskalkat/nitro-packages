@@ -87,8 +87,8 @@ iOS 16+, macOS 13+, and Android API 26+.
 - `AppState.addEventListener` supports `'change'` and `'memoryWarning'`; `'blur'`
   and `'focus'` (Windows-only in upstream React Native) throw `TypeError`.
 - `AppState.currentState` is typed as `AppStateStatus | null` because Android may
-  return `null` before an activity attaches or after one is destroyed outside of
-  a configuration change.
+  return `null` before an activity attaches or after the last live activity is
+  destroyed outside of a configuration change.
 - `Linking.canOpenURL` resolves to `false` for empty or scheme-less URLs rather
   than rejecting, while `Linking.openURL` rejects on invalid or unhandled URLs.
 - Android `Linking.sendIntent` is not included in the cross-platform surface.

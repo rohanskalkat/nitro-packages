@@ -10,9 +10,9 @@ import {
 } from "../src/index";
 
 test("initializes native state on package import", () => {
-  // The package's own preload triggers exactly one initialize; other packages'
-  // tests may legitimately initialize the shared compat harness again.
-  expect(webBrowserEventHarness.initializeCalls).toBeGreaterThanOrEqual(1);
+  // Importing ../src/index evaluates module-scope NativeWebBrowser.initialize()
+  // exactly once per runtime.
+  expect(webBrowserEventHarness.initializeCalls).toBe(1);
 });
 
 test("supports upstream-compatible event and result shapes at compile time", () => {

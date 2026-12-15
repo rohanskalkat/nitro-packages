@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { Platform } from "nitro-ui-core";
 import type { WebBrowserNativeBoundary } from "../src/WebBrowser";
-import type { NativeWebBrowserOpenOptions } from "../src/native";
+import {
+  NativeWebBrowser,
+  type NativeWebBrowserOpenOptions,
+} from "../src/native";
+
+const originalPlatformOSDescriptor = Object.getOwnPropertyDescriptor(
+  Platform,
+  "OS",
+);
 
 function createNative(
   overrides: Partial<WebBrowserNativeBoundary> = {},
@@ -37,11 +45,20 @@ async function loadFacade(native: WebBrowserNativeBoundary) {
 }
 
 function setTestPlatform(os: "ios" | "android") {
-  Object.defineProperty(Platform, "OS", { value: os });
+  Object.defineProperty(Platform, "OS", {
+    value: os,
+    configurable: true,
+    writable: true,
+    enumerable: true,
+  });
 }
 
-afterEach(() => {
-  setTestPlatform("android");
+afterEach(async () => {
+  if (originalPlatformOSDescriptor !== undefined) {
+    Object.defineProperty(Platform, "OS", originalPlatformOSDescriptor);
+  }
+  const facade = await import("../src/WebBrowser");
+  facade.setWebBrowserNativeForTests(NativeWebBrowser);
 });
 
 describe("WebBrowser iOS facade", () => {
@@ -110,9 +127,11 @@ describe("non-Android platform fallbacks", () => {
     setTestPlatform("ios");
     const facade = await loadFacade(createNative());
     const first = await facade.getCustomTabsSupportingBrowsersAsync();
-    first.browserPackages?.push("mutated");
+    first.browserPackages.push("mutated");
+    first.servicePackages.push("mutated");
     const second = await facade.getCustomTabsSupportingBrowsersAsync();
     expect(second.browserPackages).toEqual([]);
+    expect(second.servicePackages).toEqual([]);
     expect(second).not.toBe(first);
   });
 });

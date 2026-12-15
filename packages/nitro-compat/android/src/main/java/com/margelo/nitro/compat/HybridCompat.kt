@@ -18,6 +18,7 @@ import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitroui.runtime.NitroActivity
 import java.lang.ref.WeakReference
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
 
@@ -58,7 +59,7 @@ class HybridCompat : HybridCompatSpec() {
 
     // Every attached activity not yet destroyed, so a destroyed owner can hand
     // off to a survivor instead of locking out still-visible activities.
-    private val liveActivities = java.util.concurrent.ConcurrentHashMap<Long, WeakReference<NitroActivity>>()
+    private val liveActivities = ConcurrentHashMap<Long, WeakReference<NitroActivity>>()
 
     private val componentCallbacks = object : ComponentCallbacks2 {
       @Suppress("DEPRECATION")
@@ -186,10 +187,20 @@ class HybridCompat : HybridCompatSpec() {
     internal fun attachActivity(activity: NitroActivity): Long {
       initialize(activity)
       val ownerToken = ownerTokenCounter.incrementAndGet()
-      activeOwnerToken = ownerToken
       liveActivities[ownerToken] = WeakReference(activity)
-      lifecycleActivity = WeakReference(activity)
-      currentAppState = appStateForLifecycleState(activity.lifecycle.currentState)
+      // Do not steal ownership from an already-resumed live activity (e.g.
+      // multi-window or trampoline launch); ON_RESUME transfers ownership once
+      // this activity actually becomes foreground.
+      val existingResumedOwner = lifecycleActivity?.get()?.takeIf {
+        !it.isDestroyed && it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+      }
+      if (existingResumedOwner == null) {
+        activeOwnerToken = ownerToken
+        lifecycleActivity = WeakReference(activity)
+      }
+      if (currentAppState == null) {
+        currentAppState = appStateForLifecycleState(activity.lifecycle.currentState)
+      }
       captureInitialIntent(activity.intent)
       // Warm deep links reach a singleTask activity through onNewIntent; ComponentActivity
       // dispatches them to these listeners without a NitroActivity override.
@@ -218,29 +229,44 @@ class HybridCompat : HybridCompatSpec() {
         if (lifecycleActivity?.get() === activity) {
           lifecycleActivity = null
         }
-        if (!activity.isChangingConfigurations) {
-          // A surviving attached activity (multi-window, trampoline) takes
-          // ownership; only the last live activity resets global state. Pick
-          // the furthest-along lifecycle so a stopped back-stack entry does
-          // not win over a resumed one. References are resolved once so a
-          // cleared weak ref cannot install a dead token.
-          val survivor = liveActivities.entries
-            .mapNotNull { entry -> entry.value.get()?.let { entry.key to it } }
-            .maxByOrNull { it.second.lifecycle.currentState }
-          if (survivor != null) {
-            val (survivorToken, survivorActivity) = survivor
-            activeOwnerToken = survivorToken
-            lifecycleActivity = WeakReference(survivorActivity)
+        // Prune dead references and find the furthest-along live survivor so
+        // a stopped back-stack entry does not win over a resumed one and a
+        // destroying activity is never elected.
+        var survivor: Pair<Long, NitroActivity>? = null
+        val iterator = liveActivities.entries.iterator()
+        while (iterator.hasNext()) {
+          val entry = iterator.next()
+          val candidate = entry.value.get()
+          if (
+            candidate == null ||
+              candidate.isDestroyed ||
+              candidate.lifecycle.currentState == Lifecycle.State.DESTROYED
+          ) {
+            iterator.remove()
+            continue
+          }
+          if (
+            survivor == null ||
+              candidate.lifecycle.currentState > survivor.second.lifecycle.currentState
+          ) {
+            survivor = entry.key to candidate
+          }
+        }
+        if (survivor != null) {
+          val (survivorToken, survivorActivity) = survivor
+          activeOwnerToken = survivorToken
+          lifecycleActivity = WeakReference(survivorActivity)
+          if (!activity.isChangingConfigurations) {
             val next = appStateForLifecycleState(survivorActivity.lifecycle.currentState)
             val changed = currentAppState != next
             currentAppState = next
             if (changed) emitAppState(next)
-          } else {
-            activeOwnerToken = 0
-            currentAppState = null
-            initialUrlCaptured = false
-            initialUrl = null
           }
+        } else if (!activity.isChangingConfigurations) {
+          activeOwnerToken = 0
+          currentAppState = null
+          initialUrlCaptured = false
+          initialUrl = null
         }
         return
       }
